@@ -16,12 +16,12 @@ Personal site for Timofey (Mapagmataas): home, résumé, projects, and an invite
 
 ## Sites
 
-| Site | URL | Dev |
-| --- | --- | --- |
-| Home | [ma.cyou](https://ma.cyou) | http://127.0.0.1:5173 |
-| Résumé | [me.ma.cyou](https://me.ma.cyou) | http://127.0.0.1:5174 |
+| Site     | URL                                          | Dev                   |
+| -------- | -------------------------------------------- | --------------------- |
+| Home     | [ma.cyou](https://ma.cyou)                   | http://127.0.0.1:5173 |
+| Résumé   | [me.ma.cyou](https://me.ma.cyou)             | http://127.0.0.1:5174 |
 | Projects | [projects.ma.cyou](https://projects.ma.cyou) | http://127.0.0.1:5175 |
-| Chat | [chat.ma.cyou](https://chat.ma.cyou) | http://127.0.0.1:5176 |
+| Chat     | [chat.ma.cyou](https://chat.ma.cyou)         | http://127.0.0.1:5176 |
 
 **Home** is the front door — links to the other three sites plus GitHub, Telegram, email, and YouTube.
 
@@ -29,7 +29,7 @@ Personal site for Timofey (Mapagmataas): home, résumé, projects, and an invite
 
 **Projects** lists work and personal systems as Markdown in the repo, with a page per project.
 
-**Chat** is invite-gated. Message text and files are encrypted in the browser before they leave the device. A local vault (separate from the account password) holds identity keys and history; the vault password never goes to the server. Online traffic prefers WebRTC; a short-lived encrypted mailbox on the API covers offline delivery within a 5 GB cloud budget. Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md), [PROTOCOL.md](docs/PROTOCOL.md), [THREAT_MODEL.md](docs/THREAT_MODEL.md).
+**Chat** is invite-gated. Message text and files are encrypted in the browser before they leave the device. A local vault (separate from the account password) holds identity keys and history; the vault password never goes to the server. Online traffic prefers WebRTC; a short-lived encrypted mailbox on the API covers offline delivery within a 5 GB cloud budget. On a phone it runs as an installed web app, and a Web Push wakes it when the operating system has frozen it. Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md), [PROTOCOL.md](docs/PROTOCOL.md), [THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 <p align="center">
   <img src="docs/screenshots/home-dark.jpg" alt="Home in dark theme" width="420" />
@@ -72,16 +72,16 @@ docs/            architecture, deploy, ideas, screenshots
 
 ## Stack
 
-| Layer | Technology |
-| --- | --- |
-| Apps | React 19, TypeScript, Vite 6, Tailwind CSS 4 |
-| Shared UI | Radix primitives, Inter / JetBrains Mono, canvas skies |
-| Copy | i18next (+ ICU), EN + RU |
-| Content | Zod-validated JSON / Markdown in `@ma/content` |
-| Chat crypto | libsodium (Argon2id, XChaCha20-Poly1305, WebAuthn unlock) |
-| API | Go, PostgreSQL 16, WebSocket signaling, on-disk mailbox |
-| Frontends (prod) | Cloudflare Workers static assets (Wrangler) |
-| API / TURN (prod) | Oracle Cloud ARM host, nginx, coturn |
+| Layer             | Technology                                                |
+| ----------------- | --------------------------------------------------------- |
+| Apps              | React 19, TypeScript, Vite 6, Tailwind CSS 4              |
+| Shared UI         | Radix primitives, Inter / JetBrains Mono, canvas skies    |
+| Copy              | i18next (+ ICU), EN + RU                                  |
+| Content           | Zod-validated JSON / Markdown in `@ma/content`            |
+| Chat crypto       | libsodium (Argon2id, XChaCha20-Poly1305, WebAuthn unlock) |
+| API               | Go, PostgreSQL 16, WebSocket signaling, on-disk mailbox   |
+| Frontends (prod)  | Cloudflare Workers static assets (Wrangler)               |
+| API / TURN (prod) | Oracle Cloud ARM host, nginx, coturn                      |
 
 ## Local development
 
@@ -109,20 +109,20 @@ Create a chat invite: `go run ./cmd/admin invite create` from `services/api`.
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `pnpm dev` | All four Vite apps in parallel |
-| `pnpm build` | Production build of every app |
-| `pnpm lint` | ESLint across the workspace |
-| `pnpm typecheck` | `tsc --noEmit` for apps and packages |
-| `pnpm test` | Vitest unit / component tests |
-| `pnpm test:e2e` | Playwright (home preview on :4173) |
-| `pnpm content:check` | Content package tests |
-| `pnpm format` / `format:check` | Prettier |
+| Script                         | What it does                                                         |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `pnpm dev`                     | All four Vite apps in parallel                                       |
+| `pnpm build`                   | Production build of every app                                        |
+| `pnpm lint`                    | ESLint across the workspace                                          |
+| `pnpm typecheck`               | `tsc --noEmit` for apps and packages                                 |
+| `pnpm test`                    | Vitest unit / component tests                                        |
+| `pnpm test:e2e`                | Playwright (home preview on :4173)                                   |
+| `pnpm content:check`           | Content package tests                                                |
+| `pnpm format` / `format:check` | Prettier (not a CI gate — see [DEVELOPMENT.md](docs/DEVELOPMENT.md)) |
 
 ## Testing
 
-- **Vitest** covers crypto, protocol limits, i18n key parity, content loading, UI smoke (including SkyBackdrop), and chat prefs/sync helpers.
+- **Vitest** covers crypto, protocol limits, i18n key parity, content loading, UI smoke (including SkyBackdrop), and chat prefs/sync helpers, plus the push notification state machine.
 - **Playwright** (`e2e/home.spec.ts`) hits a home preview server; see `playwright.config.ts`.
 - Chat E2E with two browsers is still an open idea — see [IDEAS.md](docs/IDEAS.md).
 
@@ -132,12 +132,12 @@ No secrets belong in this repo. Env templates live under `infra/oracle/`.
 
 **Frontends** — four Cloudflare Workers, each with a root Wrangler config pointing at that app's `dist/`:
 
-| Worker `name` | Domain | Config |
-| --- | --- | --- |
-| `ma` | ma.cyou | `wrangler.home.jsonc` |
-| `me` | me.ma.cyou | `wrangler.resume.jsonc` |
-| `projects` | projects.ma.cyou | `wrangler.projects.jsonc` |
-| `chat` | chat.ma.cyou | `wrangler.chat.jsonc` |
+| Worker `name` | Domain           | Config                    |
+| ------------- | ---------------- | ------------------------- |
+| `ma`          | ma.cyou          | `wrangler.home.jsonc`     |
+| `me`          | me.ma.cyou       | `wrangler.resume.jsonc`   |
+| `projects`    | projects.ma.cyou | `wrangler.projects.jsonc` |
+| `chat`        | chat.ma.cyou     | `wrangler.chat.jsonc`     |
 
 Build example: `pnpm --filter @ma/home... build` then `npx wrangler deploy --config wrangler.home.jsonc`. Each app ships `public/_headers` and `public/_redirects`.
 

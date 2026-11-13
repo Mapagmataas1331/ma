@@ -2,14 +2,14 @@
 
 ## Frontends
 
-Create four Cloudflare Workers from this repo. The root directory is `/`. The Worker name in the dashboard must match `name` in the Wrangler file. Pages already installs dependencies, so the build command only compiles that app.
+Create four Cloudflare Workers from this repo. The root directory is `/`. The Worker name in the dashboard must match `name` in the Wrangler file. The Worker installs dependencies, so the build command only compiles that app.
 
-| Worker | Domain | Config | Build command | Deploy command |
-| --- | --- | --- | --- | --- |
-| `ma` | [ma.cyou](https://ma.cyou) | `wrangler.home.jsonc` | `pnpm --filter @ma/home... build` | `npx wrangler deploy --config wrangler.home.jsonc` |
-| `me` | [me.ma.cyou](https://me.ma.cyou) | `wrangler.resume.jsonc` | `pnpm --filter @ma/resume... build` | `npx wrangler deploy --config wrangler.resume.jsonc` |
+| Worker     | Domain                                       | Config                    | Build command                         | Deploy command                                         |
+| ---------- | -------------------------------------------- | ------------------------- | ------------------------------------- | ------------------------------------------------------ |
+| `ma`       | [ma.cyou](https://ma.cyou)                   | `wrangler.home.jsonc`     | `pnpm --filter @ma/home... build`     | `npx wrangler deploy --config wrangler.home.jsonc`     |
+| `me`       | [me.ma.cyou](https://me.ma.cyou)             | `wrangler.resume.jsonc`   | `pnpm --filter @ma/resume... build`   | `npx wrangler deploy --config wrangler.resume.jsonc`   |
 | `projects` | [projects.ma.cyou](https://projects.ma.cyou) | `wrangler.projects.jsonc` | `pnpm --filter @ma/projects... build` | `npx wrangler deploy --config wrangler.projects.jsonc` |
-| `chat` | [chat.ma.cyou](https://chat.ma.cyou) | `wrangler.chat.jsonc` | `pnpm --filter @ma/chat... build` | `npx wrangler deploy --config wrangler.chat.jsonc` |
+| `chat`     | [chat.ma.cyou](https://chat.ma.cyou)         | `wrangler.chat.jsonc`     | `pnpm --filter @ma/chat... build`     | `npx wrangler deploy --config wrangler.chat.jsonc`     |
 
 `_headers` and `_redirects` ship from each `public/` folder. Leave `api.ma.cyou` on the Oracle server.
 
@@ -33,6 +33,29 @@ sudo bash infra/oracle/coturn/setup-turns.sh      # Let's Encrypt + TURNS on 534
 ```
 
 GitHub Actions `api-deploy.yml` builds `linux/arm64` and restarts `macyou-api` when `ORACLE_HOST` and `ORACLE_SSH_KEY` are set.
+
+## Browser push
+
+VAPID keys are required for background notifications. Without them the API still serves `GET /v1/push/vapid-public-key`, but it returns an empty key, and the chat app reports "the server has no push key configured" instead of pretending notifications work. Generate one pair per environment and keep it stable: changing the private key invalidates every subscription that browser holds.
+
+```bash
+npx web-push generate-vapid-keys   # -> VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY
+```
+
+Both keys must be set together, or the API refuses to start (`config.Validate`). The subject (`VAPID_SUBJECT`) should be a `mailto:` or `https:` URL that the push service can reach.
+
+The `push_subscriptions` table holds one row per browser endpoint. Two columns are worth knowing about:
+
+- `last_error` — why the last delivery to that endpoint failed. `gone` means the push service retired the endpoint, and the next `POST /v1/push/subscriptions` for it answers `410` so the browser builds a new subscription.
+- `expires_at` — set when an endpoint dies, as the moment it stopped working.
+
+One browser holds one push subscription, so an endpoint belongs to the first account that registered it. `POST /v1/push/subscriptions` answers `409` when another account tries to claim it, and the client then builds a new endpoint. Signing out deletes this device's rows for that account, so a signed-out account cannot be woken by a push; the browser subscription itself is kept and re-registers on the next sign-in.
+
+Delivery runs on its own goroutine, so a slow push service never stalls the WebSocket read loop. A `404` or `410` from the push service marks the endpoint retired; any other failure is recorded but keeps the subscription.
+
+On iOS, notifications only reach a web app the user added to the Home Screen, and only after they allow the permission prompt from inside that app. Nothing on the server can work around that: if the Home Screen icon opens with Safari's chrome still visible, iOS treats it as a bookmark and refuses Web Push.
+
+On Android, push works from an ordinary browser tab, but the notification needs its own icon: Android draws the status-bar icon from the alpha channel only and tints it, so `apps/chat/public/notification-192x192.png` is the mark as a white silhouette on a transparent field. The launcher PNGs have an opaque background and would show up as a solid block. The manifest also ships `web-app-manifest-maskable-512x512.png`, whose artwork sits inside the 76 % safe zone so Android's adaptive-icon mask does not clip it. Both files are build inputs, not generated at deploy time — regenerate them if the mark in `favicon.svg` changes.
 
 ## Nginx / TLS / headers
 

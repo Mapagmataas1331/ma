@@ -156,9 +156,41 @@ Use three members. Call them A (sends), B (receives first), and C (the one who w
 - [ ] After pairing, both devices show the same chats. A message sent on one appears on the other when both are online.
 - [ ] Turning on two-factor shows a secret and recovery codes. The next sign-in asks for a code. A recovery code works once. Reconfigure replaces the old setup.
 
-## Push, errors, and session
+## Notifications
 
+Do these on the phone, not only on the desktop. A desktop browser shows notifications without being installed, so it cannot tell you whether the phone path works.
+
+- [ ] The Notifications row in settings shows what is actually happening: on, off, or a specific reason (not installed, permission denied, no server key, worker not started, subscribe refused). The reason is specific, not "notifications were not enabled".
+- [ ] Turning the switch off turns it off, and the hint under it changes.
+- [ ] Turning the switch on asks for permission the first time, and the switch stays on when allowed.
 - [ ] With notifications allowed, a message arriving while the tab is in the background can notify. Mute on that chat does not.
+- [ ] Hiding the sender name and hiding the message body change the local alert only.
+
+### On an iPhone
+
+- [ ] Adding chat.ma.cyou to the Home Screen and opening it from the icon shows no Safari address bar. If a bar is still there, iOS treats the icon as a bookmark and no notification can ever arrive — that is an install problem, not an app problem.
+- [ ] The switch can be turned on from inside the Home Screen app, and iOS shows the permission prompt there. A Safari tab cannot ask for it at all.
+- [ ] The prompt is not burned by simply opening the app: opening chat, unlocking, and waiting must not make a later tap of the switch fail.
+- [ ] After allowing, a message sent while the app is closed arrives as a notification, and tapping it opens chat.
+- [ ] After allowing, a message sent while the app sits in the background arrives. iOS may freeze the app after a while; only Web Push can wake it.
+- [ ] The notification says "new message" and no message text. The text stays encrypted.
+- [ ] Denying the prompt explains that it must be allowed in Settings → Notifications, and that iOS remembers the refusal. Removing the icon and adding it again clears it.
+- [ ] Revoking the permission in iOS Settings and re-opening chat shows the permission as refused instead of a switch that claims to be on.
+- [ ] Leaving the app closed for a long while, then sending a message, still notifies. This covers the push token rotating and the subscription being rebuilt.
+- [ ] Signing out of one account and into another on the same phone, then enabling notifications, works. A browser holds one push subscription, so the second account has to build a new endpoint.
+- [ ] Signing out drops this device's push subscription server-side, so no notification for the signed-out account arrives afterwards. Signing back in re-registers it.
+
+### On an Android phone
+
+- [ ] Chrome can turn notifications on from an ordinary tab — no Home Screen install needed. The hint under the switch says so instead of asking for an install.
+- [ ] The notification shows the app mark as a white silhouette, not a solid coloured square. Android draws the status-bar icon from the alpha channel, so a full-colour icon is the giveaway of a broken one.
+- [ ] Installing the app from the menu gives a launcher icon that is not clipped. The artwork sits inside the safe zone, so Android's adaptive-icon mask keeps the whole mark.
+- [ ] Opening the installed app launches it standalone, with no browser address bar.
+- [ ] A message sent while the app is closed arrives as a notification, and tapping it opens chat.
+- [ ] The notification says "new message" and no message text. The text stays encrypted.
+
+## Errors and session
+
 - [ ] Signing out on one device does not wipe the vault key on another device.
 - [ ] An expired session returns to sign-in instead of showing a blank chat.
 - [ ] Server overload, rate limit, and "device not trusted" each show their own message, not a stack trace.

@@ -30,6 +30,8 @@ A script in this origin can read the in-memory DEK and local history. CSP, no th
 
 Vaults, preferences, outboxes, and device secret keys are partitioned by user id. Logging out locks the vault, zeroes key material, closes sockets, and closes that account's database. A legacy vault whose identity key does not match the signed-in account is not claimed or deleted.
 
+Logging out deletes this device's push subscriptions for that account, so a message for a signed-out account no longer raises a "new message" notification on that device. The browser keeps the subscription itself and re-registers it on the next sign-in. The payload carried only a count, never content, but the notification did reveal that someone wrote.
+
 ## Stolen device
 
 Locked vault: the DEK is wrapped with Argon2id. Strength depends on the vault password. Unlocked and unattended: auto-lock is the control.
