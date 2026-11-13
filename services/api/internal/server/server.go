@@ -429,6 +429,11 @@ func (a *App) issue(w http.ResponseWriter, r *http.Request, user store.User, dev
 }
 
 func (a *App) logout(w http.ResponseWriter, r *http.Request) {
+	// Resolve the session before revoking it: a signed-out device must stop being a push target,
+	// or a message for that account still raises a notification on the phone that signed out.
+	if p, ok := a.lookupSession(r); ok {
+		a.dropPushSubscriptions(r.Context(), p)
+	}
 	token := httpx.SessionCookie(r, a.Cfg.DevInsecureHTTP)
 	if hash, err := httpx.HashToken(token); err == nil {
 		_ = a.DB.RevokeSessionHash(r.Context(), hash)
@@ -1123,7 +1128,7 @@ func (a *App) postMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	a.Hub.Notify(r.Context(), body.Recipient, signaling.Frame{V: 1, T: "mailbox.new", ID: uuid.NewString(), P: map[string]any{"n": 1}})
 	if !a.Hub.Online(body.Recipient) {
-		a.pushMailbox(r.Context(), body.Recipient, 1)
+		a.pushMailboxAsync(r.Context(), body.Recipient, 1)
 	}
 	httpx.WriteJSON(w, 201, map[string]string{"status": "stored"})
 }
@@ -1362,7 +1367,7 @@ func (a *App) postFile(w http.ResponseWriter, r *http.Request) {
 	for _, rec := range recipients {
 		a.Hub.Notify(r.Context(), rec, signaling.Frame{V: 1, T: "mailbox.new", ID: uuid.NewString(), P: map[string]any{"n": 1}})
 		if !a.Hub.Online(rec) {
-			a.pushMailbox(r.Context(), rec, 1)
+			a.pushMailboxAsync(r.Context(), rec, 1)
 		}
 	}
 	httpx.WriteJSON(w, 201, map[string]string{"status": "stored", "sha256": hex.EncodeToString(digest)})
@@ -1671,13 +1676,35 @@ func (a *App) pushSub(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, 400, "bad_request", "invalid json")
 		return
 	}
-	_, err := a.DB.Pool.Exec(r.Context(), `INSERT INTO push_subscriptions (user_id, device_id, endpoint, p256dh, auth) VALUES ($1,$2,$3,$4,$5)
-		ON CONFLICT (endpoint) DO UPDATE SET p256dh=EXCLUDED.p256dh, auth=EXCLUDED.auth, device_id=EXCLUDED.device_id
+	// A retired endpoint (Apple rotates the push token behind a subscription) must not be handed
+	// back to the client as if it worked. Say so with 410 so the browser builds a new subscription.
+	//
+	// A browser holds exactly one push subscription per service worker, so the same endpoint
+	// follows whoever registered it. If another account owns it, this one must build its own
+	// endpoint rather than take over someone else's, which also stops a leaked endpoint triple
+	// from being used to hijack another account's notifications.
+	var owner uuid.UUID
+	var lastError string
+	err := a.DB.Pool.QueryRow(r.Context(), `SELECT user_id, last_error FROM push_subscriptions WHERE endpoint=$1`, body.Endpoint).Scan(&owner, &lastError)
+	if err == nil {
+		if owner != p.User.ID {
+			httpx.WriteError(w, 409, "push_taken", "push subscription belongs to another account")
+			return
+		}
+		if lastError == pushSubscriptionGone {
+			httpx.WriteError(w, 410, "push_gone", "push subscription expired")
+			return
+		}
+	}
+	_, err = a.DB.Pool.Exec(r.Context(), `INSERT INTO push_subscriptions (user_id, device_id, endpoint, p256dh, auth) VALUES ($1,$2,$3,$4,$5)
+		ON CONFLICT (endpoint) DO UPDATE SET p256dh=EXCLUDED.p256dh, auth=EXCLUDED.auth, device_id=EXCLUDED.device_id, last_error=''
 		WHERE push_subscriptions.user_id=EXCLUDED.user_id`, p.User.ID, p.Device, body.Endpoint, body.P256dh, body.Auth)
 	if err != nil {
 		httpx.WriteError(w, 500, "internal", "push")
 		return
 	}
+	// The client just proved a live endpoint, so any retired one it used to hold can go.
+	_, _ = a.DB.Pool.Exec(r.Context(), `DELETE FROM push_subscriptions WHERE user_id=$1 AND endpoint<>$2 AND last_error=$3`, p.User.ID, body.Endpoint, pushSubscriptionGone)
 	w.WriteHeader(204)
 }
 
@@ -1759,7 +1786,7 @@ func (a *App) ws(w http.ResponseWriter, r *http.Request) {
 			// Wake suspended clients (especially iOS Home Screen). They still need a mailbox copy if the live frame was missed.
 			if frame.To != nil {
 				if uid, err := uuid.Parse(frame.To.User); err == nil {
-					a.pushMailbox(r.Context(), uid, 1)
+					a.pushMailboxAsync(r.Context(), uid, 1)
 				}
 			}
 		}

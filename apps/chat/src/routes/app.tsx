@@ -1,6 +1,16 @@
 import { ApiError, api, apiBlobProgress, apiUpload, authApi } from '@ma/api-client'
 import { b64, pairingConfirm, ready, unb64 } from '@ma/crypto'
-import { canonicalDisplayName, displayNameError, groupNameError, newFrame, type SignalFrame, passwordError, plaintextMessageSchema, usernameError, vaultPasswordError } from '@ma/protocol'
+import {
+  canonicalDisplayName,
+  displayNameError,
+  groupNameError,
+  newFrame,
+  type SignalFrame,
+  passwordError,
+  plaintextMessageSchema,
+  usernameError,
+  vaultPasswordError,
+} from '@ma/protocol'
 import {
   AppSettings,
   Button,
@@ -34,10 +44,22 @@ import { useTranslation } from 'react-i18next'
 import { accountKey, activeDatabase, openAccount } from '../lib/db'
 import { loadMailboxLimits, mailboxLimits } from '../lib/limits'
 import { ensureDeviceSecrets, friendlyDeviceName, publicDeviceKeys, rememberDeviceSecrets, takeDeviceSecrets } from '../lib/device'
-import { blobParts, BlobCollector, ChunkAssembler, chunkLengths, ciphertextSize, createEncryptor, decryptBlob, FILE_CHUNK_BYTES, isUniformPlan, pullDecryptor, type FileCipherMeta } from '../lib/files'
+import {
+  blobParts,
+  BlobCollector,
+  ChunkAssembler,
+  chunkLengths,
+  ciphertextSize,
+  createEncryptor,
+  decryptBlob,
+  FILE_CHUNK_BYTES,
+  isUniformPlan,
+  pullDecryptor,
+  type FileCipherMeta,
+} from '../lib/files'
 import { replayOutbox } from '../lib/outbox'
 import { dismissTransfer, loadPrefs, loadStorageGb, savePrefs as savePrefsStore, saveStorageGb, transferDismissed, type ChatPref } from '../lib/prefs'
-import { enablePush, notifyHere, notifyPrefOn, setAppBadge, setNotifyPref } from '../lib/push'
+import { enablePush, notifyHere, notifyPrefOn, readPushState, reRegisterSubscription, setAppBadge, setNotifyPref, type PushReason, type PushState } from '../lib/push'
 import { openNamed, openWriter, opfsAvailable, removeNamed } from '../lib/opfs'
 import { resetChatRuntime } from '../lib/runtime'
 import { chunkMessages, exportHistory, storeHistory, type SyncMessage } from '../lib/sync'
@@ -197,7 +219,17 @@ export function ChatApp() {
   })
   const [hideNotifyBody, setHideNotifyBody] = useState(() => localStorage.getItem('ma.chat.hideNotifyBody') === '1')
   const [notifyOn, setNotifyOn] = useState(() => notifyPrefOn())
-  const [transfer, setTransfer] = useState<{ title: string; loaded: number; total: number; startedAt: number; fileId: string; peerId: string; kind: 'upload' | 'send' | 'receive' } | null>(null)
+  /** Live push wiring, shown under the Notifications switch so a broken setup can be explained. */
+  const [pushState, setPushState] = useState<PushState | null>(null)
+  const [transfer, setTransfer] = useState<{
+    title: string
+    loaded: number
+    total: number
+    startedAt: number
+    fileId: string
+    peerId: string
+    kind: 'upload' | 'send' | 'receive'
+  } | null>(null)
   const [usage, setUsage] = useState({ chatBytes: 0, fileBytes: 0, queueBytes: 0, total: 0 })
   const [limitGb, setLimitGb] = useState(() => loadStorageGb(''))
   const [pairId, setPairId] = useState('')
@@ -372,35 +404,38 @@ export function ChatApp() {
 
   useEffect(() => {
     const refreshSession = () => {
-      void authApi.session().then(async (row) => {
-        if (!row.authenticated || !row.id || !row.username || !row.display_name) {
+      void authApi
+        .session()
+        .then(async (row) => {
+          if (!row.authenticated || !row.id || !row.username || !row.display_name) {
+            resetChatRuntime()
+            setUnlocked(false)
+            setVaultExists(null)
+            setMode('login')
+            return
+          }
+          const me = {
+            id: row.id,
+            username: row.username,
+            display_name: row.display_name,
+            email: row.email,
+            totp_enabled: row.totp_enabled,
+            device_id: row.device_id,
+            trust_state: row.trust_state,
+          }
+          const current = useSession.getState()
+          if (current.user && current.user.id !== me.id) resetChatRuntime()
+          useSession.getState().setSession(me, me.device_id || null, me.trust_state || null)
+          if (me.id) await adoptAccount(me.id, me)
+          if (me.trust_state === 'pending' && !isUnlocked() && me.id && !transferDismissed(me.id)) setAskTransfer(true)
+          setMode('app')
+        })
+        .catch(() => {
           resetChatRuntime()
           setUnlocked(false)
           setVaultExists(null)
           setMode('login')
-          return
-        }
-        const me = {
-          id: row.id,
-          username: row.username,
-          display_name: row.display_name,
-          email: row.email,
-          totp_enabled: row.totp_enabled,
-          device_id: row.device_id,
-          trust_state: row.trust_state,
-        }
-        const current = useSession.getState()
-        if (current.user && current.user.id !== me.id) resetChatRuntime()
-        useSession.getState().setSession(me, me.device_id || null, me.trust_state || null)
-        if (me.id) await adoptAccount(me.id, me)
-        if (me.trust_state === 'pending' && !isUnlocked() && me.id && !transferDismissed(me.id)) setAskTransfer(true)
-        setMode('app')
-      }).catch(() => {
-        resetChatRuntime()
-        setUnlocked(false)
-        setVaultExists(null)
-        setMode('login')
-      })
+        })
     }
     refreshSession()
     window.addEventListener('ma-auth', refreshSession)
@@ -441,8 +476,16 @@ export function ChatApp() {
       if (frame.t === 'session.ready') {
         setWsOnline(true)
         deviceSyncRef.current()
-        window.setTimeout(() => { notifyReady.current = true }, 1500)
-        if (notifyPrefOn()) void enablePush().then((on) => setNotifyOn(on)).catch(() => undefined)
+        window.setTimeout(() => {
+          notifyReady.current = true
+        }, 1500)
+        // Background refresh only: never prompt for permission here, iOS gives one shot at it.
+        if (notifyPrefOn())
+          void enablePush({ request: false })
+            .then((r) => {
+              if (r.ok) setNotifyOn(true)
+            })
+            .catch(() => undefined)
       }
       if (frame.t === 'session.closed') setWsOnline(false)
       if (frame.t === 'session.ready' || frame.t === 'mailbox.new' || frame.t === 'contacts.updated' || frame.t === 'conversations.updated') sync()
@@ -498,56 +541,63 @@ export function ChatApp() {
         const status = frame.t === 'chat.read' ? 'read' : 'delivered'
         const now = new Date().toISOString()
         const from = frame.from?.user || ''
-        setMessages((prev) => prev.map((m) => {
-          if (!m.mine || !ids.includes(m.id)) return m
-          const conv = conversationsRef.current.find((item) => item.id === m.conversationId)
-          const group = conv?.kind === 'group'
-          let next = m
-          if (group && from && from !== meRef.current) {
-            const delivered = [...(m.receipts?.delivered ?? [])]
-            const read = [...(m.receipts?.read ?? [])]
-            if (!delivered.some((row) => row.userId === from)) delivered.push({ userId: from, at: now })
-            if (status === 'read' && !read.some((row) => row.userId === from)) read.push({ userId: from, at: now })
-            const recipients = (conv?.members ?? []).filter((member) => member.id && member.id !== meRef.current).length
-            const aggregate = read.length >= Math.max(1, recipients) ? 'read' : delivered.length ? (read.length ? 'read' : 'delivered') : m.status
-            next = {
-              ...m,
-              status: m.status === 'read' ? 'read' : aggregate === 'read' || status === 'read' ? 'read' : aggregate === 'delivered' || status === 'delivered' ? 'delivered' : m.status,
-              deliveredAt: m.deliveredAt || now,
-              readAt: status === 'read' || read.length ? m.readAt || now : m.readAt,
-              receipts: { delivered, read },
+        setMessages((prev) =>
+          prev.map((m) => {
+            if (!m.mine || !ids.includes(m.id)) return m
+            const conv = conversationsRef.current.find((item) => item.id === m.conversationId)
+            const group = conv?.kind === 'group'
+            let next = m
+            if (group && from && from !== meRef.current) {
+              const delivered = [...(m.receipts?.delivered ?? [])]
+              const read = [...(m.receipts?.read ?? [])]
+              if (!delivered.some((row) => row.userId === from)) delivered.push({ userId: from, at: now })
+              if (status === 'read' && !read.some((row) => row.userId === from)) read.push({ userId: from, at: now })
+              const recipients = (conv?.members ?? []).filter((member) => member.id && member.id !== meRef.current).length
+              const aggregate = read.length >= Math.max(1, recipients) ? 'read' : delivered.length ? (read.length ? 'read' : 'delivered') : m.status
+              next = {
+                ...m,
+                status:
+                  m.status === 'read' ? 'read' : aggregate === 'read' || status === 'read' ? 'read' : aggregate === 'delivered' || status === 'delivered' ? 'delivered' : m.status,
+                deliveredAt: m.deliveredAt || now,
+                readAt: status === 'read' || read.length ? m.readAt || now : m.readAt,
+                receipts: { delivered, read },
+              }
+            } else {
+              if (m.status === 'read' || m.status === status) return m
+              next = {
+                ...m,
+                status,
+                deliveredAt: status === 'delivered' || status === 'read' ? m.deliveredAt || now : m.deliveredAt,
+                readAt: status === 'read' ? m.readAt || now : m.readAt,
+              }
             }
-          } else {
-            if (m.status === 'read' || m.status === status) return m
-            next = {
-              ...m,
-              status,
-              deliveredAt: status === 'delivered' || status === 'read' ? m.deliveredAt || now : m.deliveredAt,
-              readAt: status === 'read' ? m.readAt || now : m.readAt,
-            }
-          }
-          if (next === m) return m
-          void sealRow('records', m.id, 'messages', withoutUrls(next))
-          return next
-        }))
+            if (next === m) return m
+            void sealRow('records', m.id, 'messages', withoutUrls(next))
+            return next
+          }),
+        )
       }
       if (frame.t === 'chat.expired') {
         const ids = Array.isArray(frame.p.message_ids) ? frame.p.message_ids.map(String) : []
         const files = Array.isArray(frame.p.file_ids) ? frame.p.file_ids.map(String) : []
-        setMessages((prev) => prev.map((m) => {
-          const hit = (m.mine && ids.includes(m.id)) || (m.mine && m.files?.some((file) => files.includes(file.id)))
-          if (!hit || m.status === 'delivered' || m.status === 'read' || m.status === 'expired') return m
-          const next = { ...m, status: 'expired' }
-          void sealRow('records', m.id, 'messages', withoutUrls(next))
-          return next
-        }))
+        setMessages((prev) =>
+          prev.map((m) => {
+            const hit = (m.mine && ids.includes(m.id)) || (m.mine && m.files?.some((file) => files.includes(file.id)))
+            if (!hit || m.status === 'delivered' || m.status === 'read' || m.status === 'expired') return m
+            const next = { ...m, status: 'expired' }
+            void sealRow('records', m.id, 'messages', withoutUrls(next))
+            return next
+          }),
+        )
       }
       if (frame.t === 'chat.envelope') {
         const raw = frame.p.envelope
         if (raw) {
-          void ingestEnvelope(raw, frame.id).then((fresh) => {
-            if (fresh) void refreshUsage()
-          }).catch(() => undefined)
+          void ingestEnvelope(raw, frame.id)
+            .then((fresh) => {
+              if (fresh) void refreshUsage()
+            })
+            .catch(() => undefined)
         }
       }
       if (frame.t === 'p2p.message') {
@@ -576,9 +626,11 @@ export function ChatApp() {
           }
           // A text message sent over the data channel while both sides were online.
           if (parsed.alg && parsed.ciphertext) {
-            void ingestEnvelope(parsed, crypto.randomUUID()).then((fresh) => {
-              if (fresh) void refreshUsage()
-            }).catch(() => undefined)
+            void ingestEnvelope(parsed, crypto.randomUUID())
+              .then((fresh) => {
+                if (fresh) void refreshUsage()
+              })
+              .catch(() => undefined)
             return
           }
           // sync.* frames are handled by the always-on listener below, so a locked new device can receive a transfer.
@@ -641,7 +693,13 @@ export function ChatApp() {
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
       sync()
-      if (notifyPrefOn()) void enablePush().then((on) => setNotifyOn(on)).catch(() => undefined)
+      // Background refresh only: never prompt for permission here, iOS gives one shot at it.
+      if (notifyPrefOn())
+        void enablePush({ request: false })
+          .then((r) => {
+            if (r.ok) setNotifyOn(true)
+          })
+          .catch(() => undefined)
     }
     document.addEventListener('visibilitychange', onVisible)
     const timer = window.setInterval(sync, 20000)
@@ -657,6 +715,22 @@ export function ChatApp() {
   useEffect(() => {
     void loadMailboxLimits().then(setCloudLimits)
   }, [])
+
+  // Keep the push status under the Notifications switch honest, and pick up the new endpoint when
+  // the browser rotates the push token behind our subscription.
+  useEffect(() => {
+    if (!unlocked) return
+    void readPushState().then(setPushState)
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = (event: MessageEvent) => {
+      if (!event.data || event.data.type !== 'push-subscription-changed') return
+      void reRegisterSubscription(event.data.subscription).then((ok) => {
+        if (ok) void readPushState().then(setPushState)
+      })
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [unlocked])
 
   // Device sync must work while this device is still locked: a brand-new device has no vault until the keys arrive.
   useEffect(() => {
@@ -676,23 +750,22 @@ export function ChatApp() {
   useEffect(() => {
     if (!pairId || pairStage?.step !== 'waiting') return
     const timer = window.setInterval(() => {
-      void api<{ state: string; fingerprint?: string }>(`/v1/devices/pairing/${pairId}`).then((status) => {
-        if (status.state === 'claimed') {
-          setPairFingerprint(status.fingerprint || '')
-          setPairStage({ step: 'claimed' })
-        }
-      }).catch((err) => {
-        if (err instanceof ApiError && err.status === 404) setPairStage({ step: 'failed', error: tRef.current('pairExpired') })
-      })
+      void api<{ state: string; fingerprint?: string }>(`/v1/devices/pairing/${pairId}`)
+        .then((status) => {
+          if (status.state === 'claimed') {
+            setPairFingerprint(status.fingerprint || '')
+            setPairStage({ step: 'claimed' })
+          }
+        })
+        .catch((err) => {
+          if (err instanceof ApiError && err.status === 404) setPairStage({ step: 'failed', error: tRef.current('pairExpired') })
+        })
     }, 2500)
     return () => window.clearInterval(timer)
   }, [pairId, pairStage?.step])
 
   async function refresh() {
-    const [c, conv] = await Promise.all([
-      api<Contact[]>('/v1/contacts'),
-      api<Conversation[]>('/v1/conversations'),
-    ])
+    const [c, conv] = await Promise.all([api<Contact[]>('/v1/contacts'), api<Conversation[]>('/v1/conversations')])
     setContacts(c)
     conversationsRef.current = conv
     setConversations(conv)
@@ -741,7 +814,12 @@ export function ChatApp() {
       throw new Error(message)
     }
     try {
-      await authApi.register({ invite_code: values.invite, username: values.username, password: values.password, display_name: canonicalDisplayName(values.display || values.username) })
+      await authApi.register({
+        invite_code: values.invite,
+        username: values.username,
+        password: values.password,
+        display_name: canonicalDisplayName(values.display || values.username),
+      })
       toast(t('accountCreated'))
       setMode('login')
     } catch (err) {
@@ -752,7 +830,7 @@ export function ChatApp() {
 
   async function on2fa(nextCode: string) {
     try {
-      const res = await authApi.login2fa({ challenge_id: challenge, code: nextCode }) as { user: Me; device: { id: string; trust_state: string } }
+      const res = (await authApi.login2fa({ challenge_id: challenge, code: nextCode })) as { user: Me; device: { id: string; trust_state: string } }
       session.setSession(res.user, res.device.id, res.device.trust_state)
       if (res.user.id) {
         await adoptAccount(res.user.id, res.user)
@@ -769,30 +847,35 @@ export function ChatApp() {
     }
   }
 
-  const publishIdentityIfEmpty = useCallback(async (force = false, quiet = false) => {
-    const pubs = { ed25519: getIdentity().identitySign.publicKey, x25519: getIdentity().identityBox.publicKey }
-    if (!useSession.getState().user?.id) return
-    let existing: { x25519: string } | null = null
-    try {
-      existing = await api<{ x25519: string }>('/v1/users/me/identity-keys')
-    } catch (err) {
-      const skip = err instanceof ApiError && (err.code === 'keys_missing' || err.code === 'not_found' || err.code === 'forbidden' || err.code === 'device_untrusted' || err.status === 404 || err.status === 403)
-      if (!skip) throw err
-    }
-    if (!force && existing?.x25519 && existing.x25519 !== pubs.x25519) {
-      setIdentityOutOfSync(true)
-      // Say it once per visit; Settings → Devices keeps showing the status and the fix.
-      if (!quiet && !mismatchToasted.current) {
-        mismatchToasted.current = true
-        toast(t('identityMismatch'), { duration: 10_000 })
+  const publishIdentityIfEmpty = useCallback(
+    async (force = false, quiet = false) => {
+      const pubs = { ed25519: getIdentity().identitySign.publicKey, x25519: getIdentity().identityBox.publicKey }
+      if (!useSession.getState().user?.id) return
+      let existing: { x25519: string } | null = null
+      try {
+        existing = await api<{ x25519: string }>('/v1/users/me/identity-keys')
+      } catch (err) {
+        const skip =
+          err instanceof ApiError &&
+          (err.code === 'keys_missing' || err.code === 'not_found' || err.code === 'forbidden' || err.code === 'device_untrusted' || err.status === 404 || err.status === 403)
+        if (!skip) throw err
       }
-      return
-    }
-    if (!existing?.x25519 || existing.x25519 !== pubs.x25519) {
-      await api('/v1/users/me/identity-keys', { method: 'PUT', body: JSON.stringify(pubs) })
-    }
-    setIdentityOutOfSync(false)
-  }, [t])
+      if (!force && existing?.x25519 && existing.x25519 !== pubs.x25519) {
+        setIdentityOutOfSync(true)
+        // Say it once per visit; Settings → Devices keeps showing the status and the fix.
+        if (!quiet && !mismatchToasted.current) {
+          mismatchToasted.current = true
+          toast(t('identityMismatch'), { duration: 10_000 })
+        }
+        return
+      }
+      if (!existing?.x25519 || existing.x25519 !== pubs.x25519) {
+        await api('/v1/users/me/identity-keys', { method: 'PUT', body: JSON.stringify(pubs) })
+      }
+      setIdentityOutOfSync(false)
+    },
+    [t],
+  )
 
   async function reclaimIdentityKey() {
     if (!window.confirm(t('useThisDeviceKeyConfirm'))) return
@@ -896,36 +979,44 @@ export function ChatApp() {
     }
   }
 
-  const onUnlockWebAuthn = useCallback(async (signal?: AbortSignal) => {
-    try {
-      if (session.user?.id) await openAccount(session.user.id)
-      const owner = await vaultOwner()
-      if (owner && session.user?.id && owner !== session.user.id) {
-        toast(t('wrongVaultAccount'))
-        throw new Error('vault_owner')
-      }
-      await unlockVaultWithWebAuthn(signal)
-      await publishIdentityIfEmpty()
-      setUnlocked(true)
-    } catch (err) {
-      if (signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) throw err
-      if (err instanceof ApiError && err.code === 'device_untrusted') {
-        setAskTransfer(true)
+  const onUnlockWebAuthn = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        if (session.user?.id) await openAccount(session.user.id)
+        const owner = await vaultOwner()
+        if (owner && session.user?.id && owner !== session.user.id) {
+          toast(t('wrongVaultAccount'))
+          throw new Error('vault_owner')
+        }
+        await unlockVaultWithWebAuthn(signal)
+        await publishIdentityIfEmpty()
+        setUnlocked(true)
+      } catch (err) {
+        if (signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) throw err
+        if (err instanceof ApiError && err.code === 'device_untrusted') {
+          setAskTransfer(true)
+          throw err
+        }
+        const code = err instanceof Error ? err.message : ''
+        const name = err instanceof DOMException ? err.name : ''
+        if (code === 'wrong_password' || code === 'no_webauthn') toast(t('webauthnFailed'))
+        else if (code === 'webauthn_prf_unsupported') toast(t('webauthnPrfUnsupported'))
+        else if (code === 'vault_owner') {
+          /* toasted above */
+        } else if (
+          code === 'webauthn_cancelled' ||
+          name === 'NotAllowedError' ||
+          name === 'AbortError' ||
+          /cancel|abort|denied permission|not allowed by the user agent/i.test(code)
+        ) {
+          /* user cancelled — UnlockScreen shows the localized message */
+        } else toast(explain(err))
         throw err
       }
-      const code = err instanceof Error ? err.message : ''
-      const name = err instanceof DOMException ? err.name : ''
-      if (code === 'wrong_password' || code === 'no_webauthn') toast(t('webauthnFailed'))
-      else if (code === 'webauthn_prf_unsupported') toast(t('webauthnPrfUnsupported'))
-      else if (code === 'vault_owner') { /* toasted above */ }
-      else if (code === 'webauthn_cancelled' || name === 'NotAllowedError' || name === 'AbortError' || /cancel|abort|denied permission|not allowed by the user agent/i.test(code)) {
-        /* user cancelled — UnlockScreen shows the localized message */
-      }
-      else toast(explain(err))
-      throw err
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.user?.id, t])
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [session.user?.id, t],
+  )
 
   /** Decrypt one text envelope (from the mailbox or straight off a data channel), store it, and confirm delivery. */
   async function ingestEnvelope(raw: unknown, fallbackId: string) {
@@ -969,9 +1060,11 @@ export function ChatApp() {
             const group = conv?.kind === 'group' ? convTitle(conv) : ''
             // One-line title works on iOS (which inserts "from Chat" under the title). Desktop still gets title + body.
             const line = hideNotifyBodyRef.current
-              ? (group || (hideSenderNamesRef.current ? t('notifyNewMessage') : sender))
+              ? group || (hideSenderNamesRef.current ? t('notifyNewMessage') : sender)
               : hideSenderNamesRef.current
-                ? (group ? `${group}: ${textPreview}` : textPreview)
+                ? group
+                  ? `${group}: ${textPreview}`
+                  : textPreview
                 : group
                   ? `${group} · ${sender}: ${textPreview}`
                   : `${sender}: ${textPreview}`
@@ -1044,14 +1137,16 @@ export function ChatApp() {
 
   function noteDelivered(sent: { id: string; route: 'direct' | 'server' }[]) {
     if (!sent.length) return
-    setMessages((prev) => prev.map((m) => {
-      const hit = sent.find((item) => item.id === m.id)
-      if (!hit || (m.status !== 'waiting_peer' && m.status !== 'sending' && m.status !== 'failed')) return m
-      const next = { ...m, status: 'sent', route: hit.route }
-      void sealRow('records', m.id, 'messages', withoutUrls(next))
-      publishSyncRef.current([withoutUrls(next)])
-      return next
-    }))
+    setMessages((prev) =>
+      prev.map((m) => {
+        const hit = sent.find((item) => item.id === m.id)
+        if (!hit || (m.status !== 'waiting_peer' && m.status !== 'sending' && m.status !== 'failed')) return m
+        const next = { ...m, status: 'sent', route: hit.route }
+        void sealRow('records', m.id, 'messages', withoutUrls(next))
+        publishSyncRef.current([withoutUrls(next)])
+        return next
+      }),
+    )
   }
 
   syncRef.current = () => {
@@ -1069,10 +1164,14 @@ export function ChatApp() {
     void drainMailbox().catch((err) => {
       if (err instanceof ApiError && err.code === 'network') toast(tRef.current('networkError'))
     })
-    void replayOutbox().then(noteDelivered).catch(() => undefined)
+    void replayOutbox()
+      .then(noteDelivered)
+      .catch(() => undefined)
   }
   replayRef.current = () => {
-    void replayOutbox().then(noteDelivered).catch(() => undefined)
+    void replayOutbox()
+      .then(noteDelivered)
+      .catch(() => undefined)
   }
 
   const me = session.user?.id
@@ -1085,9 +1184,10 @@ export function ChatApp() {
 
   async function recipientBoxKey(userId: string, conv?: Conversation) {
     if (userId === me) return getIdentity().identityBox.publicKey
-    const known = conv?.members?.find((member) => member.id === userId)?.x25519
-      || (conv?.peer_id === userId ? conv.peer_x25519 : undefined)
-      || contacts.find((person) => person.id === userId)?.x25519
+    const known =
+      conv?.members?.find((member) => member.id === userId)?.x25519 ||
+      (conv?.peer_id === userId ? conv.peer_x25519 : undefined) ||
+      contacts.find((person) => person.id === userId)?.x25519
     if (known) return known
     return (await api<{ x25519: string }>(`/v1/contacts/${userId}/keys`)).x25519
   }
@@ -1133,7 +1233,11 @@ export function ChatApp() {
       for (const file of share.files) {
         const held = !!(await sourceFor(file.id))
         const cloud = !!(file.key && share.cloudReady.has(file.id) && share.senderId === meId)
-        const linked = cloud && await api(`/v1/mailbox/files/${file.id}/recipients`, { method: 'POST', body: JSON.stringify({ recipient_user_id: userId }) }).then(() => true).catch(() => false)
+        const linked =
+          cloud &&
+          (await api(`/v1/mailbox/files/${file.id}/recipients`, { method: 'POST', body: JSON.stringify({ recipient_user_id: userId }) })
+            .then(() => true)
+            .catch(() => false))
         if (!held && !linked) continue
         if (linked) sentKey = true
         attachments.push({
@@ -1160,15 +1264,21 @@ export function ChatApp() {
         const devices = await api<{ id: string }[]>(`/v1/contacts/${userId}/devices`).catch(() => [])
         deviceIds = devices.map((item) => item.id)
       }
-      await transport.deliverText({
-        id: crypto.randomUUID(),
-        conversationId: share.conversationId,
-        recipientUserId: userId,
-        state: 'queued',
-        envelope: payload,
-        size: payload.length,
-        attempts: 0,
-      }, recipientKeys.x25519, deviceIds[0] || '', deviceIds, onlineRef.current.has(userId))
+      await transport.deliverText(
+        {
+          id: crypto.randomUUID(),
+          conversationId: share.conversationId,
+          recipientUserId: userId,
+          state: 'queued',
+          envelope: payload,
+          size: payload.length,
+          attempts: 0,
+        },
+        recipientKeys.x25519,
+        deviceIds[0] || '',
+        deviceIds,
+        onlineRef.current.has(userId),
+      )
       share.offered.add(userId)
       if (sentKey) share.keyed.add(userId)
       share.until = Date.now() + SHARE_TAIL
@@ -1283,13 +1393,9 @@ export function ChatApp() {
       const onlineRecipients = isSelf ? [] : recipients.filter((userId) => userId !== me && presence.has(userId))
       const startedOnline = new Set(presence)
       allowDirect = onlineRecipients.length > 0
-      const cloudTargets = sendMode === 'server'
-        ? (isSelf ? [] : recipients.filter((userId) => userId !== me))
-        : sendMode === 'direct'
-          ? []
-          : offline
+      const cloudTargets = sendMode === 'server' ? (isSelf ? [] : recipients.filter((userId) => userId !== me)) : sendMode === 'direct' ? [] : offline
       const oversized = picked.some((file) => !fitsCloud(file.size))
-      const cloudBytes = !cloudTargets.length ? 0 : picked.reduce((sum, file) => fitsCloud(file.size) ? sum + ciphertextSize(file.size) : sum, 0)
+      const cloudBytes = !cloudTargets.length ? 0 : picked.reduce((sum, file) => (fitsCloud(file.size) ? sum + ciphertextSize(file.size) : sum), 0)
       if (cloudBytes > 0) {
         const usage = cloudUsage(await api<CloudUsage>('/v1/mailbox/cloud').catch(() => null))
         if (usage && usage.used + cloudBytes > usage.limit) {
@@ -1307,7 +1413,11 @@ export function ChatApp() {
           toast(t('cloudNobodyOnline', { limit: formatBytes(cloudLimits.maxFileBytes) }))
           return
         }
-        toast(onlineRecipients.length ? t('cloudDirectOnly', { limit: formatBytes(cloudLimits.maxFileBytes) }) : t('cloudNobodyOnline', { limit: formatBytes(cloudLimits.maxFileBytes) }))
+        toast(
+          onlineRecipients.length
+            ? t('cloudDirectOnly', { limit: formatBytes(cloudLimits.maxFileBytes) })
+            : t('cloudNobodyOnline', { limit: formatBytes(cloudLimits.maxFileBytes) }),
+        )
       }
       const cloudRecipients = new Map<string, Set<string>>()
       const directIds = new Set<string>()
@@ -1399,10 +1509,16 @@ export function ChatApp() {
         const uploadTotal = staged.body.size || prepareTotal
         // Fresh start time, so the upload speed is not diluted by the time spent encrypting.
         bumpTransfer('upload', 0, uploadTotal, fileId, cloudTargets[0] || '', true)
-        await apiUpload('/v1/mailbox/files', form, (loaded, total) => {
-          if (upload.signal.aborted || cancelledFiles.current.has(fileId)) return
-          bumpTransfer('upload', loaded, total || uploadTotal, fileId, cloudTargets[0] || '')
-        }, upload.signal, uploadTotal)
+        await apiUpload(
+          '/v1/mailbox/files',
+          form,
+          (loaded, total) => {
+            if (upload.signal.aborted || cancelledFiles.current.has(fileId)) return
+            bumpTransfer('upload', loaded, total || uploadTotal, fileId, cloudTargets[0] || '')
+          },
+          upload.signal,
+          uploadTotal,
+        )
         await cleanupStaged()
         cloudRecipients.set(fileId, new Set(cloudTargets))
         Object.assign(entry, { via: 'mailbox' as const, ...staged.meta })
@@ -1456,17 +1572,20 @@ export function ChatApp() {
         }
         if (share) share.until = Date.now() + SHARE_TAIL
       }
-      const route: LocalMessage['route'] = routes.has('direct') && routes.has('server') ? 'mixed' : routes.has('server') ? 'server' : routes.has('direct') || missedDirect ? 'direct' : undefined
+      const route: LocalMessage['route'] =
+        routes.has('direct') && routes.has('server') ? 'mixed' : routes.has('server') ? 'server' : routes.has('direct') || missedDirect ? 'direct' : undefined
       const status = routes.size === 0 && missedDirect ? 'waiting_peer' : 'sent'
       if (missedDirect) toast(t('peerOfflineDirect'))
-      setMessages((prev) => prev.map((m) => {
-        if (m.id !== id) return m
-        if (m.status !== 'sending' && m.status !== 'failed') return m
-        const sent = { ...m, status, route }
-        void sealRow('records', id, 'messages', withoutUrls(sent))
-        publishSyncRef.current([withoutUrls(sent)])
-        return sent
-      }))
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== id) return m
+          if (m.status !== 'sending' && m.status !== 'failed') return m
+          const sent = { ...m, status, route }
+          void sealRow('records', id, 'messages', withoutUrls(sent))
+          publishSyncRef.current([withoutUrls(sent)])
+          return sent
+        }),
+      )
       const finished = activeFile
       window.setTimeout(() => {
         setTransfer((cur) => (cur?.fileId === finished ? null : cur))
@@ -1662,16 +1781,20 @@ export function ChatApp() {
   }
 
   function setFileUrl(fileId: string, url: string) {
-    setMessages((prev) => prev.map((m) => (m.files?.some((item) => item.id === fileId) ? { ...m, files: m.files?.map((item) => (item.id === fileId ? { ...item, url } : item)) } : m)))
+    setMessages((prev) =>
+      prev.map((m) => (m.files?.some((item) => item.id === fileId) ? { ...m, files: m.files?.map((item) => (item.id === fileId ? { ...item, url } : item)) } : m)),
+    )
   }
 
   function markGone(fileId: string) {
-    setMessages((prev) => prev.map((m) => {
-      if (!m.files?.some((item) => item.id === fileId && !item.gone)) return m
-      const next = { ...m, files: m.files.map((item) => (item.id === fileId ? { ...item, gone: true } : item)) }
-      void sealRow('records', m.id, 'messages', withoutUrls(next))
-      return next
-    }))
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (!m.files?.some((item) => item.id === fileId && !item.gone)) return m
+        const next = { ...m, files: m.files.map((item) => (item.id === fileId ? { ...item, gone: true } : item)) }
+        void sealRow('records', m.id, 'messages', withoutUrls(next))
+        return next
+      }),
+    )
   }
 
   /** Object URL for a file that already exists on this device, decrypting lazily. */
@@ -1751,10 +1874,14 @@ export function ChatApp() {
       setDownloading(file.id)
       bumpTransfer('receive', 0, file.size, file.id, senderId, true)
       try {
-        const blob = await apiBlobProgress(`/v1/mailbox/files/${file.id}`, (loaded, total) => {
-          if (download.signal.aborted || cancelledFiles.current.has(file.id)) return
-          bumpTransfer('receive', loaded, total || file.size, file.id, senderId)
-        }, download.signal)
+        const blob = await apiBlobProgress(
+          `/v1/mailbox/files/${file.id}`,
+          (loaded, total) => {
+            if (download.signal.aborted || cancelledFiles.current.has(file.id)) return
+            bumpTransfer('receive', loaded, total || file.size, file.id, senderId)
+          },
+          download.signal,
+        )
         if (cancelledFiles.current.has(file.id)) return
         const meta = file.key && file.header && file.lengths?.length ? { key: file.key, header: file.header, lengths: file.lengths } : null
         // Decrypt chunk by chunk from the blob, so large files never sit in one ciphertext and one plaintext buffer at once.
@@ -1828,7 +1955,7 @@ export function ChatApp() {
   }
 
   async function shareFile(message: LocalMessage, file: ChatFile) {
-    const url = file.url || await fetchMailbox(message, file, false)
+    const url = file.url || (await fetchMailbox(message, file, false))
     if (!url) return
     try {
       const blob = await fetch(url).then((res) => res.blob())
@@ -1885,7 +2012,10 @@ export function ChatApp() {
       outgoing.current.delete(file.id)
       sessionFiles.current.delete(file.id)
     }
-    markStored([], (message.files ?? []).map((file) => file.id))
+    markStored(
+      [],
+      (message.files ?? []).map((file) => file.id),
+    )
     await refreshUsage()
   }
 
@@ -1918,9 +2048,7 @@ export function ChatApp() {
 
   function onlinePeers(conversationId: string, senderId?: string) {
     const conv = conversations.find((item) => item.id === conversationId)
-    const ids = conv?.kind === 'group'
-      ? (conv.members ?? []).map((member) => member.id)
-      : [senderId || conv?.peer_id || '']
+    const ids = conv?.kind === 'group' ? (conv.members ?? []).map((member) => member.id) : [senderId || conv?.peer_id || '']
     return [...new Set(ids)].filter((id) => id && id !== me && online.has(id))
   }
 
@@ -1951,12 +2079,14 @@ export function ChatApp() {
   }
 
   async function rankHolders(found: Map<string, number>) {
-    const ranked = await Promise.all([...found].map(async ([userId, probeRtt]) => {
-      const live = await transport.rtt(userId)
-      // Prefer holders who are not already serving us / busy locally when we know.
-      const servingUs = [...peerUploads.current.values()].some((set) => set.has(userId)) ? 50 : 0
-      return { userId, rtt: (live ?? probeRtt) + servingUs }
-    }))
+    const ranked = await Promise.all(
+      [...found].map(async ([userId, probeRtt]) => {
+        const live = await transport.rtt(userId)
+        // Prefer holders who are not already serving us / busy locally when we know.
+        const servingUs = [...peerUploads.current.values()].some((set) => set.has(userId)) ? 50 : 0
+        return { userId, rtt: (live ?? probeRtt) + servingUs }
+      }),
+    )
     ranked.sort((a, b) => a.rtt - b.rtt)
     return ranked.map((row) => row.userId)
   }
@@ -2015,9 +2145,9 @@ export function ChatApp() {
         await sendFileChunks(source, fileId, userId)
       } finally {
         endPeerUpload(fileId, userId)
-        if (claimed && transferLock.current === fileId && !(peerUploads.current.get(fileId)?.size)) {
+        if (claimed && transferLock.current === fileId && !peerUploads.current.get(fileId)?.size) {
           window.setTimeout(() => {
-            if (transferLock.current === fileId && !(peerUploads.current.get(fileId)?.size)) {
+            if (transferLock.current === fileId && !peerUploads.current.get(fileId)?.size) {
               releaseTransfer(fileId)
               setTransfer((cur) => (cur?.fileId === fileId ? null : cur))
             }
@@ -2202,7 +2332,7 @@ export function ChatApp() {
   /** Nothing arrived for too long: free the transfer slot, tell the holder to stop, and say so. */
   function stallPull(fileId: string) {
     clearPullWatch(fileId)
-    const holder = pull.current?.fileId === fileId ? pull.current.from : askOrder.current.get(fileId)?.[0] ?? ''
+    const holder = pull.current?.fileId === fileId ? pull.current.from : (askOrder.current.get(fileId)?.[0] ?? '')
     askOrder.current.delete(fileId)
     busyRetry.current.delete(fileId)
     // A late file.start for a pull we gave up on must not bring the bar back; a new tap clears this.
@@ -2228,7 +2358,10 @@ export function ChatApp() {
       pull.current = null
       old.failed = true
       old.parts.clear()
-      settled = old.queue.catch(() => undefined).then(() => old.sink?.abort()).catch(() => undefined)
+      settled = old.queue
+        .catch(() => undefined)
+        .then(() => old.sink?.abort())
+        .catch(() => undefined)
       if (old.fileId !== start.fileId) {
         releaseTransfer(old.fileId)
         if (wantSave.current === old.fileId) wantSave.current = ''
@@ -2239,7 +2372,16 @@ export function ChatApp() {
     }
     claimTransfer(start.fileId)
     busyRetry.current.delete(start.fileId)
-    const slot: Pull = { ...start, received: 0, parts: new BlobCollector(), chunks: new ChunkAssembler(start.meta.lengths), queue: Promise.resolve(), decrypt: null, sink: null, failed: false }
+    const slot: Pull = {
+      ...start,
+      received: 0,
+      parts: new BlobCollector(),
+      chunks: new ChunkAssembler(start.meta.lengths),
+      queue: Promise.resolve(),
+      decrypt: null,
+      sink: null,
+      failed: false,
+    }
     slot.queue = (async () => {
       // The old writer for the same file id must be gone before a new one opens it.
       await settled
@@ -2256,18 +2398,23 @@ export function ChatApp() {
     const slot = pull.current
     if (!slot || slot.failed) return
     touchPullWatch(slot.fileId)
-    slot.queue = slot.queue.then(async () => {
-      if (slot.failed || cancelledFiles.current.has(slot.fileId) || !slot.decrypt) return
-      for (const chunk of slot.chunks.push(bytes)) {
-        const plain = slot.decrypt(chunk)
-        slot.parts.push(plain)
-        slot.received += plain.byteLength
-        if (slot.sink) await slot.sink.write(chunk).catch(() => { slot.sink = null })
-      }
-      bumpTransfer('receive', slot.received, slot.size || slot.received, slot.fileId, slot.from)
-    }).catch(() => {
-      slot.failed = true
-    })
+    slot.queue = slot.queue
+      .then(async () => {
+        if (slot.failed || cancelledFiles.current.has(slot.fileId) || !slot.decrypt) return
+        for (const chunk of slot.chunks.push(bytes)) {
+          const plain = slot.decrypt(chunk)
+          slot.parts.push(plain)
+          slot.received += plain.byteLength
+          if (slot.sink)
+            await slot.sink.write(chunk).catch(() => {
+              slot.sink = null
+            })
+        }
+        bumpTransfer('receive', slot.received, slot.size || slot.received, slot.fileId, slot.from)
+      })
+      .catch(() => {
+        slot.failed = true
+      })
   }
 
   async function finishPull(fileId: string) {
@@ -2293,11 +2440,13 @@ export function ChatApp() {
     announceFileHave(fileId)
     const url = URL.createObjectURL(blob)
     const kept = slot.sink ? slot.sink.finish(slot.meta).then((removed) => ({ kept: true, removed })) : keepFile(fileId, blob)
-    void kept.then(({ kept: ok, removed }) => {
-      if (ok) markStored([fileId])
-      dropMessages(removed)
-      void refreshUsage()
-    }).catch(() => undefined)
+    void kept
+      .then(({ kept: ok, removed }) => {
+        if (ok) markStored([fileId])
+        dropMessages(removed)
+        void refreshUsage()
+      })
+      .catch(() => undefined)
     setFileUrl(fileId, url)
     if (wantSave.current === fileId) {
       wantSave.current = ''
@@ -2387,14 +2536,17 @@ export function ChatApp() {
     const identity = getIdentity()
     const history = await exportHistory()
     try {
-      transport.sendText(channel, JSON.stringify({
-        t: 'sync.hello',
-        dek: b64(identity.dek),
-        signPk: identity.identitySign.publicKey,
-        signSk: b64(identity.identitySign.privateKey),
-        boxPk: identity.identityBox.publicKey,
-        boxSk: b64(identity.identityBox.privateKey),
-      }))
+      transport.sendText(
+        channel,
+        JSON.stringify({
+          t: 'sync.hello',
+          dek: b64(identity.dek),
+          signPk: identity.identitySign.publicKey,
+          signSk: b64(identity.identitySign.privateKey),
+          boxPk: identity.identityBox.publicKey,
+          boxSk: b64(identity.identityBox.privateKey),
+        }),
+      )
       const batches = chunkMessages(history)
       if (!batches.length) transport.sendText(channel, JSON.stringify({ t: 'sync.records', messages: [], source: true, final: true }))
       for (const [index, messages] of batches.entries()) {
@@ -2471,7 +2623,18 @@ export function ChatApp() {
       return
     }
     if (frame.t !== 'p2p.message') return
-    let parsed: { t?: string; dek?: string; signPk?: string; signSk?: string; boxPk?: string; boxSk?: string; messages?: SyncMessage[]; ids?: string[]; source?: boolean; final?: boolean }
+    let parsed: {
+      t?: string
+      dek?: string
+      signPk?: string
+      signSk?: string
+      boxPk?: string
+      boxSk?: string
+      messages?: SyncMessage[]
+      ids?: string[]
+      source?: boolean
+      final?: boolean
+    }
     try {
       parsed = JSON.parse(String(frame.p.data ?? '')) as typeof parsed
     } catch {
@@ -2517,44 +2680,46 @@ export function ChatApp() {
       const inbound = parsed.messages
       const fromSource = !!parsed.source
       const done = !!parsed.final
-      syncQueue.current = syncQueue.current.then(async () => {
-        const ready = await syncReady.current
-        // A transfer whose keys could not be taken must not merge its batches; ordinary device sync still can.
-        if ((!ready && fromSource) || !isUnlocked()) return
-        const merged = await storeHistory(inbound)
-        const attached = await attachCachedFiles(merged as LocalMessage[])
-        setMessages(attached.messages)
-        setStored(attached.kept)
-        await refreshUsage()
-        if (fromSource) {
-          syncReceived.current += inbound.length
-          setLinkStage((cur) => (cur ? { step: 'receiving', count: syncReceived.current } : cur))
-        }
-        if (!done) return
-        noteSynced()
-        if (fromSource && peer?.device) {
-          // Send back whatever only this device had, in batches so no message is too large for the channel.
-          const local = syncSnapshot.current
-          const batches = chunkMessages(local)
-          if (!batches.length) transport.sendToPeer(peer.user, peer.device, JSON.stringify({ t: 'sync.records', messages: [], source: false, final: true }))
-          batches.forEach((messages, index) => {
-            transport.sendToPeer(peer.user, peer.device, JSON.stringify({ t: 'sync.records', messages, source: false, final: index === batches.length - 1 }))
-          })
-          syncSnapshot.current = []
-        }
-        if (fromSource && transferWanted.current) {
-          transferWanted.current = false
-          transferPassword.current = ''
-          setLinkStage({ step: 'done', count: syncReceived.current })
-          toast(tRef.current('transferReceived', { count: syncReceived.current }))
-          setUnlocked(true)
-          setAskTransfer(false)
-          void publishIdentityIfEmpty(false, true).catch(() => undefined)
-          void refreshTrust()
-        }
-      }).catch(() => {
-        if (transferWanted.current) setLinkStage({ step: 'failed', error: tRef.current('transferFailedKeys') })
-      })
+      syncQueue.current = syncQueue.current
+        .then(async () => {
+          const ready = await syncReady.current
+          // A transfer whose keys could not be taken must not merge its batches; ordinary device sync still can.
+          if ((!ready && fromSource) || !isUnlocked()) return
+          const merged = await storeHistory(inbound)
+          const attached = await attachCachedFiles(merged as LocalMessage[])
+          setMessages(attached.messages)
+          setStored(attached.kept)
+          await refreshUsage()
+          if (fromSource) {
+            syncReceived.current += inbound.length
+            setLinkStage((cur) => (cur ? { step: 'receiving', count: syncReceived.current } : cur))
+          }
+          if (!done) return
+          noteSynced()
+          if (fromSource && peer?.device) {
+            // Send back whatever only this device had, in batches so no message is too large for the channel.
+            const local = syncSnapshot.current
+            const batches = chunkMessages(local)
+            if (!batches.length) transport.sendToPeer(peer.user, peer.device, JSON.stringify({ t: 'sync.records', messages: [], source: false, final: true }))
+            batches.forEach((messages, index) => {
+              transport.sendToPeer(peer.user, peer.device, JSON.stringify({ t: 'sync.records', messages, source: false, final: index === batches.length - 1 }))
+            })
+            syncSnapshot.current = []
+          }
+          if (fromSource && transferWanted.current) {
+            transferWanted.current = false
+            transferPassword.current = ''
+            setLinkStage({ step: 'done', count: syncReceived.current })
+            toast(tRef.current('transferReceived', { count: syncReceived.current }))
+            setUnlocked(true)
+            setAskTransfer(false)
+            void publishIdentityIfEmpty(false, true).catch(() => undefined)
+            void refreshTrust()
+          }
+        })
+        .catch(() => {
+          if (transferWanted.current) setLinkStage({ step: 'failed', error: tRef.current('transferFailedKeys') })
+        })
       return
     }
     if (parsed.t === 'sync.manifest' && Array.isArray(parsed.ids) && peer?.device) {
@@ -2647,7 +2812,9 @@ export function ChatApp() {
     function markVisibleRead() {
       if (!active || !activeConv) return
       if (document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus())) return
-      const unread = messagesRef.current.filter((m) => m.conversationId === active && m.status !== 'read' && m.status !== 'expired' && m.status !== 'failed' && (selfChat ? m.mine : !m.mine))
+      const unread = messagesRef.current.filter(
+        (m) => m.conversationId === active && m.status !== 'read' && m.status !== 'expired' && m.status !== 'failed' && (selfChat ? m.mine : !m.mine),
+      )
       if (!unread.length) return
       const now = new Date().toISOString()
       if (!selfChat) {
@@ -2660,12 +2827,14 @@ export function ChatApp() {
         for (const [sender, ids] of bySender) transport.sendFrame(newFrame('chat.read', { message_ids: ids }, { user: sender }))
       }
       const ids = unread.map((m) => m.id)
-      setMessages((prev) => prev.map((m) => {
-        if (!ids.includes(m.id)) return m
-        const next = { ...m, status: 'read', readAt: m.readAt || now, deliveredAt: m.deliveredAt || now }
-        void sealRow('records', m.id, 'messages', withoutUrls(next))
-        return next
-      }))
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (!ids.includes(m.id)) return m
+          const next = { ...m, status: 'read', readAt: m.readAt || now, deliveredAt: m.deliveredAt || now }
+          void sealRow('records', m.id, 'messages', withoutUrls(next))
+          return next
+        }),
+      )
     }
     markVisibleRead()
     document.addEventListener('visibilitychange', markVisibleRead)
@@ -2850,7 +3019,7 @@ export function ChatApp() {
     return items
   }
 
-  const statusMessage = statusFor ? messages.find((m) => m.id === statusFor.id) ?? statusFor : null
+  const statusMessage = statusFor ? (messages.find((m) => m.id === statusFor.id) ?? statusFor) : null
   const orderedConversations = [...conversations].sort((a, b) => {
     const aPinned = isPinnedConv(a)
     const bPinned = isPinnedConv(b)
@@ -2908,7 +3077,10 @@ export function ChatApp() {
     <WipeLocalData>
       {unlocked ? (
         <>
-          <SettingsRow label={t('storageUsed')} hint={`${t('storageChats', { size: formatBytes(usage.chatBytes) })} · ${t('storageFiles', { size: formatBytes(usage.fileBytes) })}${usage.queueBytes ? ` · ${t('storageQueue', { size: formatBytes(usage.queueBytes) })}` : ''}`}>
+          <SettingsRow
+            label={t('storageUsed')}
+            hint={`${t('storageChats', { size: formatBytes(usage.chatBytes) })} · ${t('storageFiles', { size: formatBytes(usage.fileBytes) })}${usage.queueBytes ? ` · ${t('storageQueue', { size: formatBytes(usage.queueBytes) })}` : ''}`}
+          >
             <span className="text-sm">{formatBytes(usage.total)}</span>
           </SettingsRow>
           <SettingsRow label={t('storageLimit')} hint={t('storageLimitHint')}>
@@ -2935,15 +3107,22 @@ export function ChatApp() {
             </span>
           </SettingsRow>
           <SettingsRow label={t('cleanStorage')} hint={t('cleanStorageHint')}>
-            <Button variant="outline" onClick={() => void cleanOldFiles().then(async (result) => {
-              dropMessages(result.messageIds)
-              setStored(await storedIds())
-              await refreshUsage()
-              const parts = []
-              if (result.fileCount) parts.push(t('cleanStorageFiles', { count: result.fileCount, size: formatBytes(result.bytes) }))
-              if (result.messageIds.length) parts.push(t('cleanStorageMessages', { count: result.messageIds.length }))
-              toast(parts.length ? parts.join(' ') : t('cleanStorageEmpty'))
-            })}>{t('cleanStorage')}</Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void cleanOldFiles().then(async (result) => {
+                  dropMessages(result.messageIds)
+                  setStored(await storedIds())
+                  await refreshUsage()
+                  const parts = []
+                  if (result.fileCount) parts.push(t('cleanStorageFiles', { count: result.fileCount, size: formatBytes(result.bytes) }))
+                  if (result.messageIds.length) parts.push(t('cleanStorageMessages', { count: result.messageIds.length }))
+                  toast(parts.length ? parts.join(' ') : t('cleanStorageEmpty'))
+                })
+              }
+            >
+              {t('cleanStorage')}
+            </Button>
           </SettingsRow>
         </>
       ) : null}
@@ -2954,7 +3133,14 @@ export function ChatApp() {
     <AppSettings>
       <SettingsSection title={t('chat')}>
         <SettingsRow label={t('enterToSend')} hint={t('enterToSendHint')}>
-          <Switch checked={enterToSend} onCheckedChange={(on) => { setEnterToSend(on); localStorage.setItem('ma.chat.enterToSend', on ? '1' : '0') }} label={t('enterToSend')} />
+          <Switch
+            checked={enterToSend}
+            onCheckedChange={(on) => {
+              setEnterToSend(on)
+              localStorage.setItem('ma.chat.enterToSend', on ? '1' : '0')
+            }}
+            label={t('enterToSend')}
+          />
         </SettingsRow>
         <SettingsRow label={t('time')} hint={t('timeHint')}>
           <Switch
@@ -2967,23 +3153,28 @@ export function ChatApp() {
             label={t('hour24')}
           />
         </SettingsRow>
-        <SettingsRow label={t('notifications')} hint={t('notificationsHint')}>
+        <SettingsRow label={t('notifications')} hint={pushHint(t, pushState)}>
           <Switch
             checked={notifyOn}
             onCheckedChange={(on) => {
               if (!on) {
                 setNotifyPref(false)
                 setNotifyOn(false)
+                void readPushState().then(setPushState)
                 return
               }
-              void enablePush().then((ok) => {
-                setNotifyOn(ok)
-                if (!ok) toast(t('notificationsDenied'))
-              }).catch(() => {
-                setNotifyPref(false)
-                setNotifyOn(false)
-                toast(t('notificationsDenied'))
-              })
+              void enablePush({ request: true })
+                .then((r) => {
+                  setNotifyOn(r.ok)
+                  if (!r.ok) toast(pushError(t, r.reason))
+                  void readPushState().then(setPushState)
+                })
+                .catch(() => {
+                  setNotifyPref(false)
+                  setNotifyOn(false)
+                  toast(t('notificationsDenied'))
+                  void readPushState().then(setPushState)
+                })
             }}
             label={t('notifications')}
           />
@@ -3045,7 +3236,9 @@ export function ChatApp() {
       </SettingsSection>
       <SettingsSection title={t('security')} description={t('securityLead')}>
         <SettingsRow label={t('vaultPassword')} hint={t('vaultPasswordSeparate')}>
-          <Button variant="outline" onClick={() => setVaultDialog(true)}>{t('change')}</Button>
+          <Button variant="outline" onClick={() => setVaultDialog(true)}>
+            {t('change')}
+          </Button>
         </SettingsRow>
         <SettingsRow label={t('webauthnUnlock')} hint={t('webauthnUnlockHint')}>
           {webAuthnReady ? (
@@ -3081,7 +3274,13 @@ export function ChatApp() {
                     const name = err instanceof DOMException ? err.name : ''
                     if (code === 'webauthn_unavailable') toast(t('webauthnUnavailable'))
                     else if (code === 'webauthn_prf_unsupported') toast(t('webauthnPrfUnsupported'))
-                    else if (code === 'webauthn_cancelled' || name === 'NotAllowedError' || name === 'AbortError' || /NotAllowed|Abort|denied permission|not allowed by the user agent/i.test(code)) toast(t('webauthnCancelled'))
+                    else if (
+                      code === 'webauthn_cancelled' ||
+                      name === 'NotAllowedError' ||
+                      name === 'AbortError' ||
+                      /NotAllowed|Abort|denied permission|not allowed by the user agent/i.test(code)
+                    )
+                      toast(t('webauthnCancelled'))
                     else toast(explain(err))
                   })
               }}
@@ -3091,13 +3290,32 @@ export function ChatApp() {
           )}
         </SettingsRow>
         <SettingsRow label={t('recoveryKey')} hint={t('recoveryKeyHint')}>
-          <Button variant="outline" onClick={() => void addRecoverySlot().then(setRecoveryKey).catch((err) => toast(explain(err)))}>{t('create')}</Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              void addRecoverySlot()
+                .then(setRecoveryKey)
+                .catch((err) => toast(explain(err)))
+            }
+          >
+            {t('create')}
+          </Button>
         </SettingsRow>
         <SettingsRow label={t('lock')} hint={t('lockHint')}>
-          <Button variant="outline" onClick={() => { lockVault(); setUnlocked(false) }}>{t('lockVault')}</Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              lockVault()
+              setUnlocked(false)
+            }}
+          >
+            {t('lockVault')}
+          </Button>
         </SettingsRow>
         <SettingsRow label={t('twoFactor')} hint={totpEnabled ? t('twoFactorOn') : t('twoFactorHint')}>
-          <Button variant="outline" onClick={() => setTotpOpen(true)}>{totpEnabled ? t('reconfigure') : t('setupTotp')}</Button>
+          <Button variant="outline" onClick={() => setTotpOpen(true)}>
+            {totpEnabled ? t('reconfigure') : t('setupTotp')}
+          </Button>
         </SettingsRow>
         <div className="px-4 py-3">
           <VaultExplainer />
@@ -3110,32 +3328,60 @@ export function ChatApp() {
           hint={identityOutOfSync ? t('syncKeyMismatch') : lastSyncAt ? t('syncKeyOk', { when: new Date(lastSyncAt).toLocaleString() }) : t('syncKeyOkNever')}
         >
           {identityOutOfSync ? (
-            <Button variant="outline" onClick={() => { setLinkStage(null); setAskTransfer(true) }}>{t('copyKeyFromDevice')}</Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setLinkStage(null)
+                setAskTransfer(true)
+              }}
+            >
+              {t('copyKeyFromDevice')}
+            </Button>
           ) : (
-            <Button variant="outline" onClick={() => deviceSyncRef.current(true)}>{t('syncNow')}</Button>
+            <Button variant="outline" onClick={() => deviceSyncRef.current(true)}>
+              {t('syncNow')}
+            </Button>
           )}
         </SettingsRow>
         {identityOutOfSync ? (
           <SettingsRow label={t('useThisDeviceKey')} hint={t('useThisDeviceKeyHint')}>
-            <Button variant="outline" onClick={() => void reclaimIdentityKey()}>{t('useThisDeviceKey')}</Button>
+            <Button variant="outline" onClick={() => void reclaimIdentityKey()}>
+              {t('useThisDeviceKey')}
+            </Button>
           </SettingsRow>
         ) : null}
         <SettingsRow label={t('linkDevice')} hint={t('linkDeviceHint')}>
-          <Button variant="outline" onClick={() => void startPair().catch((err) => toast(explain(err)))}>{t('linkDevice')}</Button>
+          <Button variant="outline" onClick={() => void startPair().catch((err) => toast(explain(err)))}>
+            {t('linkDevice')}
+          </Button>
         </SettingsRow>
         {pairId ? (
           <div className="space-y-2 px-4 py-3">
             {pairStage?.step === 'done' ? (
-              <p className="text-sm" role="status">{t('pairSent', { count: pairStage.count ?? 0 })}</p>
+              <p className="text-sm" role="status">
+                {t('pairSent', { count: pairStage.count ?? 0 })}
+              </p>
             ) : (
               <>
                 <p className="text-sm text-muted">{t('pairingInstructions')}</p>
-                {pairCode ? <p className="text-xs text-muted">{t('pairingId')}: <span className="font-mono text-sm text-fg select-all">{pairId}</span></p> : null}
-                {pairCode ? <p className="text-xs text-muted">{t('pairingCode')}: <span className="font-mono text-sm text-fg select-all">{pairCode}</span></p> : null}
+                {pairCode ? (
+                  <p className="text-xs text-muted">
+                    {t('pairingId')}: <span className="font-mono text-sm text-fg select-all">{pairId}</span>
+                  </p>
+                ) : null}
+                {pairCode ? (
+                  <p className="text-xs text-muted">
+                    {t('pairingCode')}: <span className="font-mono text-sm text-fg select-all">{pairCode}</span>
+                  </p>
+                ) : null}
                 {pairQr ? <img alt={t('pairingQr')} src={pairQr} className="size-40 rounded-md bg-white p-1" /> : null}
               </>
             )}
-            {pairFingerprint && pairStage?.step !== 'done' ? <p className="text-xs text-muted">{t('transferCompare')} <span className="font-mono text-sm text-fg">{pairFingerprint}</span></p> : null}
+            {pairFingerprint && pairStage?.step !== 'done' ? (
+              <p className="text-xs text-muted">
+                {t('transferCompare')} <span className="font-mono text-sm text-fg">{pairFingerprint}</span>
+              </p>
+            ) : null}
             <p className={`text-sm ${pairStage?.step === 'failed' ? 'text-danger' : 'text-muted'}`} role="status" aria-live="polite">
               {pairStage?.step === 'waiting' ? t('pairWaitingForCode') : null}
               {pairStage?.step === 'claimed' ? t('pairReadyToConfirm') : null}
@@ -3144,19 +3390,36 @@ export function ChatApp() {
             </p>
             <div className="flex gap-2">
               {pairStage?.step !== 'done' ? (
-                <Button variant="outline" disabled={pairStage?.step === 'sending'} onClick={() => void approvePair().catch((err) => setPairStage({ step: 'failed', error: explain(err) }))}>{t('confirmPairing')}</Button>
+                <Button
+                  variant="outline"
+                  disabled={pairStage?.step === 'sending'}
+                  onClick={() => void approvePair().catch((err) => setPairStage({ step: 'failed', error: explain(err) }))}
+                >
+                  {t('confirmPairing')}
+                </Button>
               ) : null}
-              <Button variant="ghost" onClick={closePair}>{pairStage?.step === 'done' ? t('close') : t('cancel')}</Button>
+              <Button variant="ghost" onClick={closePair}>
+                {pairStage?.step === 'done' ? t('close') : t('cancel')}
+              </Button>
             </div>
           </div>
         ) : null}
       </SettingsSection>
       <SettingsSection title={t('cloudStorage')} description={t('cloudStorageLead', { limit: formatBytes(cloudLimits.userQuotaBytes) })}>
         <SettingsRow label={t('cloudUsedLabel')} hint={t('cloudExpires')}>
-          <Button variant="outline" onClick={() => void api<CloudUsage>('/v1/mailbox/cloud').then((row) => {
-            const usage = cloudUsage(row)
-            if (usage) setCloudPrompt({ usage, need: 0, canDirect: false })
-          }).catch((err) => toast(explain(err)))}>{t('cloudManage')}</Button>
+          <Button
+            variant="outline"
+            onClick={() =>
+              void api<CloudUsage>('/v1/mailbox/cloud')
+                .then((row) => {
+                  const usage = cloudUsage(row)
+                  if (usage) setCloudPrompt({ usage, need: 0, canDirect: false })
+                })
+                .catch((err) => toast(explain(err)))
+            }
+          >
+            {t('cloudManage')}
+          </Button>
         </SettingsRow>
       </SettingsSection>
       {localDataSection}
@@ -3185,14 +3448,18 @@ export function ChatApp() {
           webAuthnReady={webAuthnReady}
           pending={session.trust === 'pending'}
           onTransfer={() => setAskTransfer(true)}
-          onFresh={(password) => { void beginFresh(password) }}
+          onFresh={(password) => {
+            void beginFresh(password)
+          }}
         />
         <TransferPrompt
           open={askTransfer}
           status={linkStage}
           fingerprint={pairFingerprint}
           onLater={stopChatTransfer}
-          onFresh={(password) => { void beginFresh(password) }}
+          onFresh={(password) => {
+            void beginFresh(password)
+          }}
           onTransfer={runTransfer}
         />
       </>
@@ -3201,390 +3468,547 @@ export function ChatApp() {
 
   return (
     <>
-    {chatSettings}
-    <CloudQuotaDialog
-      open={!!cloudPrompt}
-      usage={cloudPrompt?.usage ?? null}
-      need={cloudPrompt?.need ?? 0}
-      titleFor={(conversationId) => {
-        const conv = conversations.find((item) => item.id === conversationId)
-        return conv ? convTitle(conv) : ''
-      }}
-      onOpenChange={(open) => { if (!open) setCloudPrompt(null) }}
-      onSendDirect={cloudPrompt?.canDirect ? () => { setCloudPrompt(null); void send('direct') } : undefined}
-      onRemove={(fileId) => void api(`/v1/mailbox/cloud/${fileId}`, { method: 'DELETE' }).then(async () => {
-        markGone(fileId)
-        const usage = cloudUsage(await api<CloudUsage>('/v1/mailbox/cloud'))
-        setCloudPrompt((cur) => (cur && usage ? { ...cur, usage } : cur))
-      }).catch((err) => toast(explain(err)))}
-    />
-    <RecoveryKeyDialog value={recoveryKey} onClose={() => setRecoveryKey('')} />
-    <TotpDialog open={totpOpen} onOpenChange={setTotpOpen} onEnabled={() => setTotpEnabled(true)} />
-    <GroupInfo
-      conversation={groupInfoConv}
-      me={me || ''}
-      contacts={contacts}
-      online={online}
-      open={!!groupInfoConv}
-      onOpenChange={(open) => { if (!open) setGroupInfoFor(null) }}
-      onChanged={refresh}
-      onLeft={() => {
-        setGroupInfoFor(null)
-        if (active === groupInfoFor) setActive(null)
-      }}
-    />
-    <Dialog open={vaultDialog} onOpenChange={setVaultDialog} title={t('changeVaultPassword')} description={t('changeVaultPasswordLead')}>
-      <form className="flex flex-col gap-3" onSubmit={(e) => {
-        e.preventDefault()
-        const problem = vaultPasswordError(nextVaultPassword)
-        if (problem) {
-          toast(problem)
-          return
+      {chatSettings}
+      <CloudQuotaDialog
+        open={!!cloudPrompt}
+        usage={cloudPrompt?.usage ?? null}
+        need={cloudPrompt?.need ?? 0}
+        titleFor={(conversationId) => {
+          const conv = conversations.find((item) => item.id === conversationId)
+          return conv ? convTitle(conv) : ''
+        }}
+        onOpenChange={(open) => {
+          if (!open) setCloudPrompt(null)
+        }}
+        onSendDirect={
+          cloudPrompt?.canDirect
+            ? () => {
+                setCloudPrompt(null)
+                void send('direct')
+              }
+            : undefined
         }
-        if (nextVaultPassword === currentVaultPassword) {
-          toast(t('vaultPasswordSame'))
-          return
+        onRemove={(fileId) =>
+          void api(`/v1/mailbox/cloud/${fileId}`, { method: 'DELETE' })
+            .then(async () => {
+              markGone(fileId)
+              const usage = cloudUsage(await api<CloudUsage>('/v1/mailbox/cloud'))
+              setCloudPrompt((cur) => (cur && usage ? { ...cur, usage } : cur))
+            })
+            .catch((err) => toast(explain(err)))
         }
-        void changeVaultPassword(currentVaultPassword, nextVaultPassword).then(() => {
-          setVaultDialog(false)
-          setCurrentVaultPassword('')
-          setNextVaultPassword('')
-          toast(t('vaultPasswordChanged'))
-        }).catch(() => toast(t('wrongVaultPassword')))
-      }}>
-        <Input type="password" placeholder={t('currentPassword')} aria-label={t('currentPassword')} autoComplete="current-password" value={currentVaultPassword} onChange={(e) => setCurrentVaultPassword(e.target.value)} />
-        <Input type="password" placeholder={t('newPassword')} aria-label={t('newPassword')} autoComplete="new-password" value={nextVaultPassword} onChange={(e) => setNextVaultPassword(e.target.value)} />
-        <Button type="submit">{t('change')}</Button>
-      </form>
-    </Dialog>
-    <TransferPrompt
-      open={askTransfer && !!unlocked}
-      status={linkStage}
-      fingerprint={pairFingerprint}
-      needPassword={false}
-      allowFresh={session.trust === 'pending'}
-      onLater={stopChatTransfer}
-      onFresh={(password) => { void beginFresh(password) }}
-      onTransfer={runTransfer}
-    />
-    <div className="relative grid min-h-0 w-full flex-1 grid-cols-1 overflow-hidden md:grid-cols-[18rem_minmax(0,1fr)]">
-      <SkyBackdrop scene={activeConv ? 'conversation' : 'chat'} />
-      <aside className={`${active ? 'hidden' : 'flex'} relative z-[1] min-h-0 min-w-0 flex-col border-line bg-transparent backdrop-blur-sm md:flex md:border-r`}>
-        <form onSubmit={addContact} className="flex shrink-0 flex-col gap-2 border-b border-line p-3">
-          <Input placeholder={t('friendUsername')} aria-label={t('friendUsername')} autoComplete="off" value={lookup} onChange={(e) => setLookup(e.target.value)} />
-          <div className="grid grid-cols-2 gap-2">
-          <Button type="submit" variant="outline" className="w-full">{t('add')}</Button>
-          <CreateGroup className="w-full" contacts={contacts} onCreate={async (title, memberIds) => {
-            if (groupNameError(title)) {
-              toast(groupNameError(title))
+      />
+      <RecoveryKeyDialog value={recoveryKey} onClose={() => setRecoveryKey('')} />
+      <TotpDialog open={totpOpen} onOpenChange={setTotpOpen} onEnabled={() => setTotpEnabled(true)} />
+      <GroupInfo
+        conversation={groupInfoConv}
+        me={me || ''}
+        contacts={contacts}
+        online={online}
+        open={!!groupInfoConv}
+        onOpenChange={(open) => {
+          if (!open) setGroupInfoFor(null)
+        }}
+        onChanged={refresh}
+        onLeft={() => {
+          setGroupInfoFor(null)
+          if (active === groupInfoFor) setActive(null)
+        }}
+      />
+      <Dialog open={vaultDialog} onOpenChange={setVaultDialog} title={t('changeVaultPassword')} description={t('changeVaultPasswordLead')}>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const problem = vaultPasswordError(nextVaultPassword)
+            if (problem) {
+              toast(problem)
               return
             }
-            try {
-              const conv = await api<Conversation>('/v1/conversations', { method: 'POST', body: JSON.stringify({ kind: 'group', title, member_ids: memberIds }) })
-              setConversations((prev) => (prev.some((c) => c.id === conv.id) ? prev : [...prev, conv]))
-              setActive(conv.id)
-              await refresh()
-            } catch (err) {
-              toast(explain(err))
+            if (nextVaultPassword === currentVaultPassword) {
+              toast(t('vaultPasswordSame'))
+              return
             }
-          }} />
-          </div>
+            void changeVaultPassword(currentVaultPassword, nextVaultPassword)
+              .then(() => {
+                setVaultDialog(false)
+                setCurrentVaultPassword('')
+                setNextVaultPassword('')
+                toast(t('vaultPasswordChanged'))
+              })
+              .catch(() => toast(t('wrongVaultPassword')))
+          }}
+        >
+          <Input
+            type="password"
+            placeholder={t('currentPassword')}
+            aria-label={t('currentPassword')}
+            autoComplete="current-password"
+            value={currentVaultPassword}
+            onChange={(e) => setCurrentVaultPassword(e.target.value)}
+          />
+          <Input
+            type="password"
+            placeholder={t('newPassword')}
+            aria-label={t('newPassword')}
+            autoComplete="new-password"
+            value={nextVaultPassword}
+            onChange={(e) => setNextVaultPassword(e.target.value)}
+          />
+          <Button type="submit">{t('change')}</Button>
         </form>
-        {session.trust === 'pending' ? <Button type="button" variant="ghost" className="mx-3 mt-2" onClick={() => setAskTransfer(true)}>{t('transferChats')}</Button> : null}
-        {!wsOnline ? <p className="shrink-0 px-3 pt-2 text-xs text-muted">{t('reconnecting')}</p> : null}
-        <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
-          {me && !conversations.some((c) => c.peer_id === me && c.kind !== 'group') ? (
-            <button type="button" className="flex w-full cursor-pointer items-center gap-3 rounded-sm px-2 py-2.5 text-left transition hover:bg-surface-2" onClick={() => void openDirect(me, session.user?.display_name || '')}>
-              <SavedMessagesAvatar />
-              <span className="min-w-0 flex-1 truncate text-sm">{t('savedMessages')}</span>
-              <Pin className="size-3.5 shrink-0 text-muted" aria-hidden />
-            </button>
-          ) : null}
-          {orderedConversations.map((c) => {
-            const latest = [...messages].reverse().find((m) => m.conversationId === c.id)
-            const self = c.peer_id === me && c.kind !== 'group'
-            const group = c.kind === 'group'
-            const pinned = isPinnedConv(c)
-            const preview = latest ? `${group && latest.senderId ? `${memberName(c, latest.senderId)}: ` : ''}${latest.body || latest.files?.[0]?.name || ''}` : ''
-            return (
-            <HoldMenu key={c.id} label={convTitle(c)} items={contactMenu(c)}>
-            <div role="button" tabIndex={0} className={`ma-focusable flex w-full cursor-pointer items-center gap-3 rounded-sm px-2 py-2.5 text-left transition hover:bg-surface-2/80 ${c.id === active ? 'bg-surface-2/90' : ''}`} onClick={() => setActive(c.id)} onKeyDown={(e) => { if (e.key === 'Enter') setActive(c.id) }}>
-              <span className="relative shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                {self ? (
-                  <SavedMessagesAvatar />
-                ) : group ? (
-                  <button type="button" className="cursor-pointer" aria-label={t('groupInfo')} onClick={() => setGroupInfoFor(c.id)}>
-                    <UserAvatar username={convSeed(c)} />
-                  </button>
-                ) : (
-                  <ProfileButton username={c.peer_username || c.peer_name} displayName={convTitle(c)} actions={profileActions(c.peer_id, c.id)}>
-                    <UserAvatar username={convSeed(c)} />
-                  </ProfileButton>
-                )}
-                {!group && !self ? <span className="pointer-events-none absolute right-0 bottom-0"><PresenceDot online={online.has(c.peer_id)} /></span> : null}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="min-w-0 truncate text-sm">{convTitle(c)}{!self && prefs[c.id]?.muted ? ` · ${t('mute')}` : ''}{!self && !group && blocked(c.peer_id) ? ` · ${t('blocked')}` : ''}</span>
-                  {pinned ? <Pin className="size-3 shrink-0 text-muted" aria-label={t('pin')} /> : null}
-                </span>
-                {preview ? <span className="block truncate text-xs text-muted">{preview}</span> : group ? <span className="block truncate text-xs text-muted">{t('groupMembersCount', { count: c.members?.length ?? 0, max: 20 })}</span> : null}
-              </span>
-            </div>
-            </HoldMenu>
-            )
-          })}
-          {contacts.filter((c) => (c.state === 'accepted' || c.state === 'blocked') && c.id !== me && !conversations.some((conv) => conv.peer_id === c.id && conv.kind !== 'group')).map((c) => (
-            <HoldMenu key={c.id} label={c.display_name || c.username} items={[{ id: 'block', label: blocked(c.id) ? t('unblock') : t('block'), onSelect: () => void setBlocked(c.id, !blocked(c.id)) }]}>
-            <div role="button" tabIndex={0} className="ma-focusable flex w-full cursor-pointer items-center gap-3 rounded-sm px-2 py-2.5 text-left transition hover:bg-surface-2/80" onClick={() => void openDirect(c.id, c.display_name || c.username)} onKeyDown={(e) => { if (e.key === 'Enter') void openDirect(c.id, c.display_name || c.username) }}>
-              <span className="relative shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                <ProfileButton username={c.username} displayName={c.display_name} actions={profileActions(c.id)}>
-                  <UserAvatar username={c.username} />
-                </ProfileButton>
-                <span className="pointer-events-none absolute right-0 bottom-0"><PresenceDot online={online.has(c.id)} /></span>
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm">{c.display_name || c.username}{c.state === 'blocked' ? ` · ${t('blocked')}` : ''}</span>
-            </div>
-            </HoldMenu>
-          ))}
-          {!conversations.length && !contacts.some((c) => c.id !== me) ? <p className="px-2 py-6 text-center text-xs leading-relaxed text-muted">{t('emptyContacts')}</p> : null}
-        </div>
-      </aside>
-      <section className={`${active ? 'flex' : 'hidden'} relative z-[1] min-h-0 min-w-0 flex-col md:flex`}>
-        {activeConv ? (
-          <>
-            <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-transparent px-2 backdrop-blur-sm">
-              <IconButton label={t('back')} className="md:hidden" onClick={() => setActive(null)}>
-                <BackIcon />
-              </IconButton>
-              {isGroup ? (
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setGroupInfoFor(activeConv.id)}>
-                  <UserAvatar username={convSeed(activeConv)} className="size-9 shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{convTitle(activeConv)}</span>
-                    <span className="block truncate text-xs text-muted">
-                      {t('groupMembersCount', { count: activeConv.members?.length ?? 0, max: 20 })}
-                      {(() => {
-                        const count = (activeConv.members ?? []).filter((member) => member.id !== me && online.has(member.id)).length
-                        return count ? ` · ${t('membersOnline', { count })}` : ''
-                      })()}
-                    </span>
-                  </span>
-                </button>
-              ) : selfChat ? (
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <SavedMessagesAvatar className="size-9" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{convTitle(activeConv)}</span>
-                  </span>
-                </div>
-              ) : (
-                <ProfileButton className="min-w-0 flex-1" username={activeConv.peer_username || activeConv.peer_name} displayName={convTitle(activeConv)} actions={profileActions(activeConv.peer_id, activeConv.id)}>
-                  <UserAvatar username={convSeed(activeConv)} className="size-9 shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{convTitle(activeConv)}</span>
-                    <span className="block text-xs text-muted">{online.has(activeConv.peer_id) ? t('online') : t('offline')}</span>
-                  </span>
-                </ProfileButton>
-              )}
-            </div>
-            <div
-              ref={threadBox}
-              className={`relative min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-2 ${dragOver ? 'outline outline-2 outline-dashed outline-accent/50' : ''}`}
-              onScroll={(e) => {
-                const box = e.currentTarget
-                stickBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 120
-              }}
-              onDragEnter={(e) => {
-                e.preventDefault()
-                if (e.dataTransfer.types.includes('Files')) setDragOver(true)
-              }}
-              onDragOver={(e) => {
-                e.preventDefault()
-                e.dataTransfer.dropEffect = 'copy'
-              }}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(false)
-              }}
-              onDrop={onDropFiles}
-            >
-              {dragOver ? <p className="pointer-events-none absolute inset-x-0 top-3 z-10 text-center text-sm text-accent">{t('dropFilesHere')}</p> : null}
-              {!thread.length ? <p className="py-10 text-center text-sm text-muted">{isGroup ? t('emptyGroup') : t('emptyThread')}</p> : null}
-              {thread.map((m, i) => {
-                const previous = thread[i - 1]
-                const sameSender = previous?.mine === m.mine && (!isGroup || previous?.senderId === m.senderId)
-                const dayChanged = !previous || dayKey(previous.at) !== dayKey(m.at)
-                return (
-                <div key={m.id}>
-                  {dayChanged ? <DayDivider label={dayLabel(m.at, t)} /> : null}
-                  <MessageBubble
-                    mine={m.mine}
-                    grouped={sameSender && !dayChanged}
-                    time={localTime(m.at, hourCycle)}
-                    status={m.mine ? messageStatusLabel(t, m, isGroup ? activeConv : undefined, me) : undefined}
-                    sender={isGroup && !m.mine ? memberName(activeConv, m.senderId) || t('unknownMember') : undefined}
-                    menu={{
-                      label: t('message'),
-                      items: [
-                        ...(m.body ? [{ id: 'copy', label: t('copy'), onSelect: () => void navigator.clipboard.writeText(m.body).then(() => toast(t('copied'))) }] : []),
-                        ...(m.mine ? [{ id: 'status', label: t('messageStatus'), onSelect: () => setStatusFor(m) }] : []),
-                        { id: 'delete', label: t('deleteForMe'), onSelect: () => void deleteLocally(m) },
-                      ],
-                    }}
-                  >
-                    <div className="space-y-2">
-                      {m.body ? <p className="whitespace-pre-wrap">{m.body}</p> : null}
-                      {m.files?.length ? (
-                        <MessageAttachments
-                          files={m.files}
-                          expanded={openFiles.has(m.id)}
-                          downloading={downloading}
-                          availability={(file) => availability(m, file)}
-                          onExpand={() => setOpenFiles((prev) => new Set(prev).add(m.id))}
-                          onDownload={(file) => void saveFile(m, file)}
-                          onView={(file) => void viewFile(m, file)}
-                          fileMenu={(file) => [
-                            ...(file.mime.startsWith('image/') || file.mime.startsWith('video/') ? [{ id: 'view', label: t('view'), onSelect: () => void viewFile(m, file) }] : []),
-                            ...(availability(m, file) !== 'gone' ? [{ id: 'download', label: t('download'), onSelect: () => void saveFile(m, file) }] : []),
-                            { id: 'share', label: t('share'), onSelect: () => void shareFile(m, file) },
-                            ...(stored.has(file.id) && !m.mine ? [{ id: 'forget', label: t('removeFromDevice'), onSelect: () => void forgetFile(file.id).then(() => { markStored([], [file.id]); setFileUrl(file.id, ''); void refreshUsage() }) }] : []),
-                            ...(m.mine && !file.gone && (file.via === 'mailbox' || stored.has(file.id) || sessionFiles.current.has(file.id) || outgoing.current.has(file.id))
-                              ? [{
-                                  id: 'revoke',
-                                  label: file.via === 'mailbox' ? t('removeFromServer') : t('stopSharing'),
-                                  onSelect: () => void revokeFile(m, file),
-                                }]
-                              : []),
-                          ]}
-                        />
-                      ) : null}
-                    </div>
-                  </MessageBubble>
-                </div>
-                )
-              })}
-              {typing?.conversationId === active && !prefs[active]?.muted ? <TypingIndicator name={typing.name || '…'} /> : null}
-            </div>
-            {transfer ? <div className="shrink-0 px-3 pb-2"><TransferProgress title={transfer.title} loaded={transfer.loaded} total={transfer.total} startedAt={transfer.startedAt} onCancel={stopTransfer} /></div> : null}
-            <form
-              className="flex shrink-0 flex-col gap-2 border-t border-line bg-transparent p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void send()
-              }}
-              onDragOver={(e) => {
-                if (!e.dataTransfer.types.includes('Files')) return
-                e.preventDefault()
-                e.dataTransfer.dropEffect = 'copy'
-              }}
-              onDrop={onDropFiles}
-            >
-              {pending.length ? (
-                <div className="flex flex-col gap-2">
-                  <div className="flex max-w-full gap-1 overflow-x-auto">
-                    {pending.map((file, index) => (
-                      <span key={`${file.name}-${file.size}-${index}`} className="inline-flex max-w-44 shrink-0 items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs">
-                        <span className="truncate">{file.name || 'file'}</span>
-                        <span className="shrink-0 text-muted">{formatBytes(file.size)}</span>
-                        <button type="button" className="text-muted" aria-label={t('removeFile')} onClick={() => setPending((prev) => prev.filter((_, i) => i !== index))}>×</button>
-                      </span>
-                    ))}
-                  </div>
-                  {fileRouteChoices ? (
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="text-muted">{t('sendRouteHint')}</span>
-                      {([
-                        ['auto', 'sendAuto'],
-                        ['direct', 'sendDirect'],
-                        ['server', 'sendViaServer'],
-                      ] as const).map(([value, label]) => (
-                        <button
-                          key={value}
-                          type="button"
-                          className={`ma-focusable rounded-md px-2 py-1 ${fileRoute === value ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-muted'}`}
-                          onClick={() => setFileRoute(value)}
-                        >
-                          {t(label)}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-              <div className="flex min-w-0 items-end gap-2">
-              <FileButton label={t('attachment')} onPick={attachFiles} />
-              <Textarea
-                className="max-h-32 min-h-11 flex-1"
-                rows={1}
-                placeholder={t('messagePlaceholder')}
-                aria-label={t('message')}
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value)
-                  if (e.target.value.trim() && activeConv && !selfChat) notifyTyping(activeConv)
-                }}
-                onKeyDown={(e) => {
-                  if (enterToSend && e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    void send()
+      </Dialog>
+      <TransferPrompt
+        open={askTransfer && !!unlocked}
+        status={linkStage}
+        fingerprint={pairFingerprint}
+        needPassword={false}
+        allowFresh={session.trust === 'pending'}
+        onLater={stopChatTransfer}
+        onFresh={(password) => {
+          void beginFresh(password)
+        }}
+        onTransfer={runTransfer}
+      />
+      <div className="relative grid min-h-0 w-full flex-1 grid-cols-1 overflow-hidden md:grid-cols-[18rem_minmax(0,1fr)]">
+        <SkyBackdrop scene={activeConv ? 'conversation' : 'chat'} />
+        <aside className={`${active ? 'hidden' : 'flex'} relative z-[1] min-h-0 min-w-0 flex-col border-line bg-transparent backdrop-blur-sm md:flex md:border-r`}>
+          <form onSubmit={addContact} className="flex shrink-0 flex-col gap-2 border-b border-line p-3">
+            <Input placeholder={t('friendUsername')} aria-label={t('friendUsername')} autoComplete="off" value={lookup} onChange={(e) => setLookup(e.target.value)} />
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="submit" variant="outline" className="w-full">
+                {t('add')}
+              </Button>
+              <CreateGroup
+                className="w-full"
+                contacts={contacts}
+                onCreate={async (title, memberIds) => {
+                  if (groupNameError(title)) {
+                    toast(groupNameError(title))
+                    return
+                  }
+                  try {
+                    const conv = await api<Conversation>('/v1/conversations', { method: 'POST', body: JSON.stringify({ kind: 'group', title, member_ids: memberIds }) })
+                    setConversations((prev) => (prev.some((c) => c.id === conv.id) ? prev : [...prev, conv]))
+                    setActive(conv.id)
+                    await refresh()
+                  } catch (err) {
+                    toast(explain(err))
                   }
                 }}
               />
-              <Button type="submit" className="shrink-0 whitespace-nowrap">{t('send')}</Button>
-              </div>
-            </form>
-          </>
-        ) : (
-          <div className="m-6 max-w-sm self-center rounded-lg border border-line/70 bg-bg/50 p-5 text-sm leading-relaxed text-muted backdrop-blur-md md:self-auto">
-            <p className="font-medium text-fg">{t('pickConversation')}</p>
-            <p className="mt-1">{t('pickConversationHint')}</p>
-          </div>
-        )}
-      </section>
-    </div>
-    {viewer ? <Lightbox src={viewer.src} alt={viewer.name} caption={viewer.name} fileName={viewer.name} kind={viewer.kind} onClose={() => setViewer(null)} onDownload={() => { if (!viewer.mine && viewer.via !== 'peer' && viewer.fileId) void api(`/v1/mailbox/files/${viewer.fileId}/ack`, { method: 'POST' }).catch(() => undefined) }} /> : null}
-    <Dialog open={!!statusMessage} onOpenChange={(open) => { if (!open) setStatusFor(null) }} title={t('messageStatus')}>
-      {statusMessage ? (
-        <dl className="space-y-2 text-sm">
-          <div className="flex justify-between gap-4"><dt>{t('statusSent')}</dt><dd>{stamp(statusMessage.at, hourCycle)}</dd></div>
-          {statusMessage.route ? <div className="flex justify-between gap-4"><dt>{t('sentHow')}</dt><dd>{t(statusMessage.route === 'server' ? 'viaServer' : statusMessage.route === 'mixed' ? 'viaMixed' : 'viaDirect')}</dd></div> : null}
-          {(() => {
-            const conv = conversations.find((item) => item.id === statusMessage.conversationId)
-            const group = conv?.kind === 'group'
-            const members = (conv?.members ?? []).filter((member) => member.id && member.id !== me)
-            if (group && members.length) {
-              const delivered = new Map((statusMessage.receipts?.delivered ?? []).map((row) => [row.userId, row.at]))
-              const read = new Map((statusMessage.receipts?.read ?? []).map((row) => [row.userId, row.at]))
+            </div>
+          </form>
+          {session.trust === 'pending' ? (
+            <Button type="button" variant="ghost" className="mx-3 mt-2" onClick={() => setAskTransfer(true)}>
+              {t('transferChats')}
+            </Button>
+          ) : null}
+          {!wsOnline ? <p className="shrink-0 px-3 pt-2 text-xs text-muted">{t('reconnecting')}</p> : null}
+          <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
+            {me && !conversations.some((c) => c.peer_id === me && c.kind !== 'group') ? (
+              <button
+                type="button"
+                className="flex w-full cursor-pointer items-center gap-3 rounded-sm px-2 py-2.5 text-left transition hover:bg-surface-2"
+                onClick={() => void openDirect(me, session.user?.display_name || '')}
+              >
+                <SavedMessagesAvatar />
+                <span className="min-w-0 flex-1 truncate text-sm">{t('savedMessages')}</span>
+                <Pin className="size-3.5 shrink-0 text-muted" aria-hidden />
+              </button>
+            ) : null}
+            {orderedConversations.map((c) => {
+              const latest = [...messages].reverse().find((m) => m.conversationId === c.id)
+              const self = c.peer_id === me && c.kind !== 'group'
+              const group = c.kind === 'group'
+              const pinned = isPinnedConv(c)
+              const preview = latest ? `${group && latest.senderId ? `${memberName(c, latest.senderId)}: ` : ''}${latest.body || latest.files?.[0]?.name || ''}` : ''
               return (
-                <div className="space-y-2 border-t border-line pt-3">
-                  <p className="text-xs text-muted">{t('seenBy', { count: read.size, total: members.length })}</p>
-                  <ul className="space-y-2">
-                    {members.map((member) => {
-                      const seenAt = read.get(member.id)
-                      const deliveredAt = delivered.get(member.id)
-                      return (
-                        <li key={member.id} className="flex items-center justify-between gap-3">
-                          <span className="truncate">{member.display_name || member.username}</span>
-                          <span className="shrink-0 text-xs text-muted">
-                            {seenAt ? stamp(seenAt, hourCycle) : deliveredAt ? t('statusDelivered') : t('pending')}
-                          </span>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
+                <HoldMenu key={c.id} label={convTitle(c)} items={contactMenu(c)}>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className={`ma-focusable flex w-full cursor-pointer items-center gap-3 rounded-sm px-2 py-2.5 text-left transition hover:bg-surface-2/80 ${c.id === active ? 'bg-surface-2/90' : ''}`}
+                    onClick={() => setActive(c.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') setActive(c.id)
+                    }}
+                  >
+                    <span className="relative shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      {self ? (
+                        <SavedMessagesAvatar />
+                      ) : group ? (
+                        <button type="button" className="cursor-pointer" aria-label={t('groupInfo')} onClick={() => setGroupInfoFor(c.id)}>
+                          <UserAvatar username={convSeed(c)} />
+                        </button>
+                      ) : (
+                        <ProfileButton username={c.peer_username || c.peer_name} displayName={convTitle(c)} actions={profileActions(c.peer_id, c.id)}>
+                          <UserAvatar username={convSeed(c)} />
+                        </ProfileButton>
+                      )}
+                      {!group && !self ? (
+                        <span className="pointer-events-none absolute right-0 bottom-0">
+                          <PresenceDot online={online.has(c.peer_id)} />
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="min-w-0 truncate text-sm">
+                          {convTitle(c)}
+                          {!self && prefs[c.id]?.muted ? ` · ${t('mute')}` : ''}
+                          {!self && !group && blocked(c.peer_id) ? ` · ${t('blocked')}` : ''}
+                        </span>
+                        {pinned ? <Pin className="size-3 shrink-0 text-muted" aria-label={t('pin')} /> : null}
+                      </span>
+                      {preview ? (
+                        <span className="block truncate text-xs text-muted">{preview}</span>
+                      ) : group ? (
+                        <span className="block truncate text-xs text-muted">{t('groupMembersCount', { count: c.members?.length ?? 0, max: 20 })}</span>
+                      ) : null}
+                    </span>
+                  </div>
+                </HoldMenu>
               )
-            }
-            return (
-              <>
-                <div className="flex justify-between gap-4"><dt>{t('statusDelivered')}</dt><dd>{statusMessage.deliveredAt ? stamp(statusMessage.deliveredAt, hourCycle) : statusMessage.status === 'delivered' || statusMessage.status === 'read' ? t('statusDelivered') : t('pending')}</dd></div>
-                <div className="flex justify-between gap-4"><dt>{t('statusRead')}</dt><dd>{statusMessage.readAt ? stamp(statusMessage.readAt, hourCycle) : statusMessage.status === 'read' ? t('statusRead') : t('pending')}</dd></div>
-              </>
-            )
-          })()}
-        </dl>
+            })}
+            {contacts
+              .filter((c) => (c.state === 'accepted' || c.state === 'blocked') && c.id !== me && !conversations.some((conv) => conv.peer_id === c.id && conv.kind !== 'group'))
+              .map((c) => (
+                <HoldMenu
+                  key={c.id}
+                  label={c.display_name || c.username}
+                  items={[{ id: 'block', label: blocked(c.id) ? t('unblock') : t('block'), onSelect: () => void setBlocked(c.id, !blocked(c.id)) }]}
+                >
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="ma-focusable flex w-full cursor-pointer items-center gap-3 rounded-sm px-2 py-2.5 text-left transition hover:bg-surface-2/80"
+                    onClick={() => void openDirect(c.id, c.display_name || c.username)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void openDirect(c.id, c.display_name || c.username)
+                    }}
+                  >
+                    <span className="relative shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                      <ProfileButton username={c.username} displayName={c.display_name} actions={profileActions(c.id)}>
+                        <UserAvatar username={c.username} />
+                      </ProfileButton>
+                      <span className="pointer-events-none absolute right-0 bottom-0">
+                        <PresenceDot online={online.has(c.id)} />
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {c.display_name || c.username}
+                      {c.state === 'blocked' ? ` · ${t('blocked')}` : ''}
+                    </span>
+                  </div>
+                </HoldMenu>
+              ))}
+            {!conversations.length && !contacts.some((c) => c.id !== me) ? <p className="px-2 py-6 text-center text-xs leading-relaxed text-muted">{t('emptyContacts')}</p> : null}
+          </div>
+        </aside>
+        <section className={`${active ? 'flex' : 'hidden'} relative z-[1] min-h-0 min-w-0 flex-col md:flex`}>
+          {activeConv ? (
+            <>
+              <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-transparent px-2 backdrop-blur-sm">
+                <IconButton label={t('back')} className="md:hidden" onClick={() => setActive(null)}>
+                  <BackIcon />
+                </IconButton>
+                {isGroup ? (
+                  <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setGroupInfoFor(activeConv.id)}>
+                    <UserAvatar username={convSeed(activeConv)} className="size-9 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{convTitle(activeConv)}</span>
+                      <span className="block truncate text-xs text-muted">
+                        {t('groupMembersCount', { count: activeConv.members?.length ?? 0, max: 20 })}
+                        {(() => {
+                          const count = (activeConv.members ?? []).filter((member) => member.id !== me && online.has(member.id)).length
+                          return count ? ` · ${t('membersOnline', { count })}` : ''
+                        })()}
+                      </span>
+                    </span>
+                  </button>
+                ) : selfChat ? (
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <SavedMessagesAvatar className="size-9" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{convTitle(activeConv)}</span>
+                    </span>
+                  </div>
+                ) : (
+                  <ProfileButton
+                    className="min-w-0 flex-1"
+                    username={activeConv.peer_username || activeConv.peer_name}
+                    displayName={convTitle(activeConv)}
+                    actions={profileActions(activeConv.peer_id, activeConv.id)}
+                  >
+                    <UserAvatar username={convSeed(activeConv)} className="size-9 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{convTitle(activeConv)}</span>
+                      <span className="block text-xs text-muted">{online.has(activeConv.peer_id) ? t('online') : t('offline')}</span>
+                    </span>
+                  </ProfileButton>
+                )}
+              </div>
+              <div
+                ref={threadBox}
+                className={`relative min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-2 ${dragOver ? 'outline outline-2 outline-dashed outline-accent/50' : ''}`}
+                onScroll={(e) => {
+                  const box = e.currentTarget
+                  stickBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 120
+                }}
+                onDragEnter={(e) => {
+                  e.preventDefault()
+                  if (e.dataTransfer.types.includes('Files')) setDragOver(true)
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'copy'
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(false)
+                }}
+                onDrop={onDropFiles}
+              >
+                {dragOver ? <p className="pointer-events-none absolute inset-x-0 top-3 z-10 text-center text-sm text-accent">{t('dropFilesHere')}</p> : null}
+                {!thread.length ? <p className="py-10 text-center text-sm text-muted">{isGroup ? t('emptyGroup') : t('emptyThread')}</p> : null}
+                {thread.map((m, i) => {
+                  const previous = thread[i - 1]
+                  const sameSender = previous?.mine === m.mine && (!isGroup || previous?.senderId === m.senderId)
+                  const dayChanged = !previous || dayKey(previous.at) !== dayKey(m.at)
+                  return (
+                    <div key={m.id}>
+                      {dayChanged ? <DayDivider label={dayLabel(m.at, t)} /> : null}
+                      <MessageBubble
+                        mine={m.mine}
+                        grouped={sameSender && !dayChanged}
+                        time={localTime(m.at, hourCycle)}
+                        status={m.mine ? messageStatusLabel(t, m, isGroup ? activeConv : undefined, me) : undefined}
+                        sender={isGroup && !m.mine ? memberName(activeConv, m.senderId) || t('unknownMember') : undefined}
+                        menu={{
+                          label: t('message'),
+                          items: [
+                            ...(m.body ? [{ id: 'copy', label: t('copy'), onSelect: () => void navigator.clipboard.writeText(m.body).then(() => toast(t('copied'))) }] : []),
+                            ...(m.mine ? [{ id: 'status', label: t('messageStatus'), onSelect: () => setStatusFor(m) }] : []),
+                            { id: 'delete', label: t('deleteForMe'), onSelect: () => void deleteLocally(m) },
+                          ],
+                        }}
+                      >
+                        <div className="space-y-2">
+                          {m.body ? <p className="whitespace-pre-wrap">{m.body}</p> : null}
+                          {m.files?.length ? (
+                            <MessageAttachments
+                              files={m.files}
+                              expanded={openFiles.has(m.id)}
+                              downloading={downloading}
+                              availability={(file) => availability(m, file)}
+                              onExpand={() => setOpenFiles((prev) => new Set(prev).add(m.id))}
+                              onDownload={(file) => void saveFile(m, file)}
+                              onView={(file) => void viewFile(m, file)}
+                              fileMenu={(file) => [
+                                ...(file.mime.startsWith('image/') || file.mime.startsWith('video/')
+                                  ? [{ id: 'view', label: t('view'), onSelect: () => void viewFile(m, file) }]
+                                  : []),
+                                ...(availability(m, file) !== 'gone' ? [{ id: 'download', label: t('download'), onSelect: () => void saveFile(m, file) }] : []),
+                                { id: 'share', label: t('share'), onSelect: () => void shareFile(m, file) },
+                                ...(stored.has(file.id) && !m.mine
+                                  ? [
+                                      {
+                                        id: 'forget',
+                                        label: t('removeFromDevice'),
+                                        onSelect: () =>
+                                          void forgetFile(file.id).then(() => {
+                                            markStored([], [file.id])
+                                            setFileUrl(file.id, '')
+                                            void refreshUsage()
+                                          }),
+                                      },
+                                    ]
+                                  : []),
+                                ...(m.mine && !file.gone && (file.via === 'mailbox' || stored.has(file.id) || sessionFiles.current.has(file.id) || outgoing.current.has(file.id))
+                                  ? [
+                                      {
+                                        id: 'revoke',
+                                        label: file.via === 'mailbox' ? t('removeFromServer') : t('stopSharing'),
+                                        onSelect: () => void revokeFile(m, file),
+                                      },
+                                    ]
+                                  : []),
+                              ]}
+                            />
+                          ) : null}
+                        </div>
+                      </MessageBubble>
+                    </div>
+                  )
+                })}
+                {typing?.conversationId === active && !prefs[active]?.muted ? <TypingIndicator name={typing.name || '…'} /> : null}
+              </div>
+              {transfer ? (
+                <div className="shrink-0 px-3 pb-2">
+                  <TransferProgress title={transfer.title} loaded={transfer.loaded} total={transfer.total} startedAt={transfer.startedAt} onCancel={stopTransfer} />
+                </div>
+              ) : null}
+              <form
+                className="flex shrink-0 flex-col gap-2 border-t border-line bg-transparent p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void send()
+                }}
+                onDragOver={(e) => {
+                  if (!e.dataTransfer.types.includes('Files')) return
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'copy'
+                }}
+                onDrop={onDropFiles}
+              >
+                {pending.length ? (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex max-w-full gap-1 overflow-x-auto">
+                      {pending.map((file, index) => (
+                        <span key={`${file.name}-${file.size}-${index}`} className="inline-flex max-w-44 shrink-0 items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs">
+                          <span className="truncate">{file.name || 'file'}</span>
+                          <span className="shrink-0 text-muted">{formatBytes(file.size)}</span>
+                          <button type="button" className="text-muted" aria-label={t('removeFile')} onClick={() => setPending((prev) => prev.filter((_, i) => i !== index))}>
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    {fileRouteChoices ? (
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="text-muted">{t('sendRouteHint')}</span>
+                        {(
+                          [
+                            ['auto', 'sendAuto'],
+                            ['direct', 'sendDirect'],
+                            ['server', 'sendViaServer'],
+                          ] as const
+                        ).map(([value, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            className={`ma-focusable rounded-md px-2 py-1 ${fileRoute === value ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-muted'}`}
+                            onClick={() => setFileRoute(value)}
+                          >
+                            {t(label)}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="flex min-w-0 items-end gap-2">
+                  <FileButton label={t('attachment')} onPick={attachFiles} />
+                  <Textarea
+                    className="max-h-32 min-h-11 flex-1"
+                    rows={1}
+                    placeholder={t('messagePlaceholder')}
+                    aria-label={t('message')}
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value)
+                      if (e.target.value.trim() && activeConv && !selfChat) notifyTyping(activeConv)
+                    }}
+                    onKeyDown={(e) => {
+                      if (enterToSend && e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault()
+                        void send()
+                      }
+                    }}
+                  />
+                  <Button type="submit" className="shrink-0 whitespace-nowrap">
+                    {t('send')}
+                  </Button>
+                </div>
+              </form>
+            </>
+          ) : (
+            <div className="m-6 max-w-sm self-center rounded-lg border border-line/70 bg-bg/50 p-5 text-sm leading-relaxed text-muted backdrop-blur-md md:self-auto">
+              <p className="font-medium text-fg">{t('pickConversation')}</p>
+              <p className="mt-1">{t('pickConversationHint')}</p>
+            </div>
+          )}
+        </section>
+      </div>
+      {viewer ? (
+        <Lightbox
+          src={viewer.src}
+          alt={viewer.name}
+          caption={viewer.name}
+          fileName={viewer.name}
+          kind={viewer.kind}
+          onClose={() => setViewer(null)}
+          onDownload={() => {
+            if (!viewer.mine && viewer.via !== 'peer' && viewer.fileId) void api(`/v1/mailbox/files/${viewer.fileId}/ack`, { method: 'POST' }).catch(() => undefined)
+          }}
+        />
       ) : null}
-    </Dialog>
+      <Dialog
+        open={!!statusMessage}
+        onOpenChange={(open) => {
+          if (!open) setStatusFor(null)
+        }}
+        title={t('messageStatus')}
+      >
+        {statusMessage ? (
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt>{t('statusSent')}</dt>
+              <dd>{stamp(statusMessage.at, hourCycle)}</dd>
+            </div>
+            {statusMessage.route ? (
+              <div className="flex justify-between gap-4">
+                <dt>{t('sentHow')}</dt>
+                <dd>{t(statusMessage.route === 'server' ? 'viaServer' : statusMessage.route === 'mixed' ? 'viaMixed' : 'viaDirect')}</dd>
+              </div>
+            ) : null}
+            {(() => {
+              const conv = conversations.find((item) => item.id === statusMessage.conversationId)
+              const group = conv?.kind === 'group'
+              const members = (conv?.members ?? []).filter((member) => member.id && member.id !== me)
+              if (group && members.length) {
+                const delivered = new Map((statusMessage.receipts?.delivered ?? []).map((row) => [row.userId, row.at]))
+                const read = new Map((statusMessage.receipts?.read ?? []).map((row) => [row.userId, row.at]))
+                return (
+                  <div className="space-y-2 border-t border-line pt-3">
+                    <p className="text-xs text-muted">{t('seenBy', { count: read.size, total: members.length })}</p>
+                    <ul className="space-y-2">
+                      {members.map((member) => {
+                        const seenAt = read.get(member.id)
+                        const deliveredAt = delivered.get(member.id)
+                        return (
+                          <li key={member.id} className="flex items-center justify-between gap-3">
+                            <span className="truncate">{member.display_name || member.username}</span>
+                            <span className="shrink-0 text-xs text-muted">{seenAt ? stamp(seenAt, hourCycle) : deliveredAt ? t('statusDelivered') : t('pending')}</span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )
+              }
+              return (
+                <>
+                  <div className="flex justify-between gap-4">
+                    <dt>{t('statusDelivered')}</dt>
+                    <dd>
+                      {statusMessage.deliveredAt
+                        ? stamp(statusMessage.deliveredAt, hourCycle)
+                        : statusMessage.status === 'delivered' || statusMessage.status === 'read'
+                          ? t('statusDelivered')
+                          : t('pending')}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt>{t('statusRead')}</dt>
+                    <dd>{statusMessage.readAt ? stamp(statusMessage.readAt, hourCycle) : statusMessage.status === 'read' ? t('statusRead') : t('pending')}</dd>
+                  </div>
+                </>
+              )
+            })()}
+          </dl>
+        ) : null}
+      </Dialog>
     </>
   )
 }
@@ -3598,14 +4022,16 @@ async function attachCachedFiles(rows: LocalMessage[]) {
       next.push(row)
       continue
     }
-    const files = await Promise.all(row.files.map(async (file) => {
-      if (file.url || !kept.has(file.id)) return file
-      const inline = (file.mime.startsWith('image/') || file.mime.startsWith('audio/')) && file.size <= INLINE_PREVIEW_BYTES
-      if (!inline) return file
-      const blob = await readBlob(file.id, file.mime || 'application/octet-stream').catch(() => undefined)
-      if (!blob) return file
-      return { ...file, url: URL.createObjectURL(blob) }
-    }))
+    const files = await Promise.all(
+      row.files.map(async (file) => {
+        if (file.url || !kept.has(file.id)) return file
+        const inline = (file.mime.startsWith('image/') || file.mime.startsWith('audio/')) && file.size <= INLINE_PREVIEW_BYTES
+        if (!inline) return file
+        const blob = await readBlob(file.id, file.mime || 'application/octet-stream').catch(() => undefined)
+        if (!blob) return file
+        return { ...file, url: URL.createObjectURL(blob) }
+      }),
+    )
     next.push({ ...row, files })
   }
   return { messages: next, kept }
@@ -3686,8 +4112,7 @@ function statusLabel(translate: (key: string) => string, status: string, route?:
   else if (status === 'failed') base = translate('statusFailed')
   else if (status === 'expired') base = translate('statusExpired')
   else if (status === 'cancelled') base = translate('cancelled')
-  const routeBit =
-    route === 'direct' ? translate('viaDirect') : route === 'server' ? translate('viaServer') : route === 'mixed' ? translate('viaMixed') : ''
+  const routeBit = route === 'direct' ? translate('viaDirect') : route === 'server' ? translate('viaServer') : route === 'mixed' ? translate('viaMixed') : ''
   // Put how it was sent first so "direct · seen" is obvious on the bubble.
   if (routeBit && (status === 'sent' || status === 'stored' || status === 'delivered' || status === 'read' || status === 'waiting_peer')) {
     return `${routeBit} · ${base}`
@@ -3697,10 +4122,46 @@ function statusLabel(translate: (key: string) => string, status: string, route?:
 
 const STAGE_MEMORY_BYTES = 32 * 1024 * 1024
 
+/** Why notifications are off, in the user's words. Every reason needs its own fix. */
+function pushError(translate: (key: string) => string, reason: PushReason) {
+  switch (reason) {
+    case 'not-installed':
+      return translate('pushNeedsInstall')
+    case 'denied':
+      return translate('pushPermissionDenied')
+    case 'no-vapid':
+      return translate('pushNoVapid')
+    case 'no-worker':
+      return translate('pushNoWorker')
+    case 'subscribe-failed':
+      return translate('pushSubscribeFailed')
+    case 'not-signed-in':
+      return translate('pushNotSignedIn')
+    case 'server-error':
+      return translate('pushServerError')
+    default:
+      return translate('pushUnsupported')
+  }
+}
+
+/** The line under the Notifications switch: what works, or what stands in the way. */
+function pushHint(translate: (key: string) => string, state: PushState | null) {
+  if (!state) return translate('notificationsHint')
+  if (state.reason) return pushError(translate, state.reason)
+  if (state.permission === 'granted' && state.registered) return translate('pushActive')
+  if (state.permission === 'granted' && state.subscribed) return translate('pushNotRegistered')
+  return translate('notificationsHint')
+}
+
 /** Encrypt once into a dedicated sync-temp blob used for the upload, then optionally keep a durable copy. */
 type StageHooks = { cancelled?: () => boolean; onProgress?: (cipherBytes: number) => void }
 
-async function stageCipher(fileId: string, file: File, userId: string, hooks: StageHooks = {}): Promise<{ meta: FileCipherMeta; body: Blob; stored: boolean; removed: string[]; cleanup?: () => Promise<void> }> {
+async function stageCipher(
+  fileId: string,
+  file: File,
+  userId: string,
+  hooks: StageHooks = {},
+): Promise<{ meta: FileCipherMeta; body: Blob; stored: boolean; removed: string[]; cleanup?: () => Promise<void> }> {
   const check = () => {
     if (hooks.cancelled?.()) throw new DOMException('aborted', 'AbortError')
   }
