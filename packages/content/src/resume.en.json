@@ -91,9 +91,7 @@
         "Dates, time zones, and selected ranges.",
         "Responsive UI, localization, and a build for an Nginx subpath."
       ],
-      "screenshots": [
-        { "src": "/screenshots/db-plots.png", "alt": "db-plots charts", "caption": "Charts by channel" }
-      ],
+      "screenshots": [{ "src": "/screenshots/db-plots.png", "alt": "db-plots charts", "caption": "Charts by channel" }],
       "featured": true
     },
     {
@@ -135,9 +133,7 @@
       "tags": ["IAM", "Keycloak"],
       "summary": "Realms, clients, and roles, then OIDC in the apps: keycloak-js on the frontend and JWT role checks on the API.",
       "bullets": [],
-      "screenshots": [
-        { "src": "/screenshots/keycloak.png", "alt": "Keycloak admin", "caption": "Admin console" }
-      ],
+      "screenshots": [{ "src": "/screenshots/keycloak.png", "alt": "Keycloak admin", "caption": "Admin console" }],
       "featured": false
     }
   ],
@@ -145,9 +141,18 @@
   "opsLead": "I prepare Linux servers and keep applications running after launch.",
   "ops": [
     { "title": "Linux base", "bullets": ["Debian and Ubuntu packages and layout", "Users, sudo, permissions, SSH keys", "Disks, logs, and rotation", "Cron and systemd timers"] },
-    { "title": "Network and security", "bullets": ["Only the ports that are needed", "Nginx and Caddy for SPAs and APIs", "TLS certificates", "Secrets in the environment, dedicated service users"] },
-    { "title": "Services and data", "bullets": ["systemd restart policy and journalctl", "PostgreSQL, Redis, TimescaleDB", "Python venv, Uvicorn, Hypercorn", "Vite and pnpm frontend builds"] },
-    { "title": "Operations", "bullets": ["Health checks, logs, memory, and disk", "Backups of data and configuration", "Grafana and time series", "Notes for start, update, and failure"] }
+    {
+      "title": "Network and security",
+      "bullets": ["Only the ports that are needed", "Nginx and Caddy for SPAs and APIs", "TLS certificates", "Secrets in the environment, dedicated service users"]
+    },
+    {
+      "title": "Services and data",
+      "bullets": ["systemd restart policy and journalctl", "PostgreSQL, Redis, TimescaleDB", "Python venv, Uvicorn, Hypercorn", "Vite and pnpm frontend builds"]
+    },
+    {
+      "title": "Operations",
+      "bullets": ["Health checks, logs, memory, and disk", "Backups of data and configuration", "Grafana and time series", "Notes for start, update, and failure"]
+    }
   ],
   "skillsTitle": "Skills",
   "skillsLead": "Grouped by the jobs I have actually used them for.",

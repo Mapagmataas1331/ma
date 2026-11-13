@@ -170,14 +170,7 @@ export function applyGrain(c: HTMLCanvasElement, tile: HTMLCanvasElement, atop =
 }
 
 /** Radial gradient with stops given in absolute radii (clamped into [r0, r1]). */
-export function ring(
-  g: Ctx,
-  cx: number,
-  cy: number,
-  r0: number,
-  r1: number,
-  stops: [number, string][],
-) {
+export function ring(g: Ctx, cx: number, cy: number, r0: number, r1: number, stops: [number, string][]) {
   const rg = g.createRadialGradient(cx, cy, r0, cx, cy, r1)
   for (const [r, col] of stops) rg.addColorStop(clamp01((r - r0) / (r1 - r0)), col)
   return rg

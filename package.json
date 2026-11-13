@@ -13,7 +13,10 @@
   },
   "packageManager": "pnpm@10.14.0",
   "pnpm": {
-    "onlyBuiltDependencies": ["esbuild", "libsodium"]
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "libsodium"
+    ]
   },
   "scripts": {
     "postinstall": "node scripts/link-sodium.mjs",

@@ -17,12 +17,23 @@ async function copyText(value: string) {
 export function RecoveryKeyDialog({ value, onClose }: { value: string; onClose: () => void }) {
   const { t } = useTranslation('common')
   return (
-    <Dialog open={!!value} onOpenChange={(open) => { if (!open) onClose() }} title={t('recoveryKey')} description={t('recoveryKeyLead')}>
+    <Dialog
+      open={!!value}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={t('recoveryKey')}
+      description={t('recoveryKeyLead')}
+    >
       <div className="flex flex-col gap-3">
         <p className="rounded-md border border-line bg-surface-2 px-3 py-2 font-mono text-sm break-all select-all">{value}</p>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={() => void copyText(value).then((ok) => toast(ok ? t('copied') : t('copyFailed')))}>{t('copy')}</Button>
-          <Button type="button" onClick={onClose}>{t('savedIt')}</Button>
+          <Button type="button" variant="outline" onClick={() => void copyText(value).then((ok) => toast(ok ? t('copied') : t('copyFailed')))}>
+            {t('copy')}
+          </Button>
+          <Button type="button" onClick={onClose}>
+            {t('savedIt')}
+          </Button>
         </div>
       </div>
     </Dialog>
@@ -83,12 +94,18 @@ export function TotpDialog({ open, onOpenChange, onEnabled }: { open: boolean; o
         <div className="flex flex-col gap-3">
           <ul className="grid grid-cols-2 gap-1 rounded-md border border-line bg-surface-2 px-3 py-2 font-mono text-sm">
             {codes.map((item) => (
-              <li key={item} className="select-all">{item}</li>
+              <li key={item} className="select-all">
+                {item}
+              </li>
             ))}
           </ul>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={() => void copyText(codes.join('\n')).then((ok) => toast(ok ? t('copied') : t('copyFailed')))}>{t('copy')}</Button>
-            <Button type="button" onClick={() => onOpenChange(false)}>{t('savedIt')}</Button>
+            <Button type="button" variant="outline" onClick={() => void copyText(codes.join('\n')).then((ok) => toast(ok ? t('copied') : t('copyFailed')))}>
+              {t('copy')}
+            </Button>
+            <Button type="button" onClick={() => onOpenChange(false)}>
+              {t('savedIt')}
+            </Button>
           </div>
         </div>
       ) : (
@@ -106,7 +123,9 @@ export function TotpDialog({ open, onOpenChange, onEnabled }: { open: boolean; o
             </p>
           ) : null}
           <Input inputMode="numeric" autoComplete="one-time-code" placeholder={t('code')} aria-label={t('code')} value={code} onChange={(e) => setCode(e.target.value)} />
-          <Button type="submit" disabled={busy || code.trim().length < 6}>{t('enableTwoFactor')}</Button>
+          <Button type="submit" disabled={busy || code.trim().length < 6}>
+            {t('enableTwoFactor')}
+          </Button>
         </form>
       )}
     </Dialog>

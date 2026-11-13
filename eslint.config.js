@@ -7,15 +7,7 @@ import globals from 'globals'
 
 export default tseslint.config(
   {
-    ignores: [
-      '**/dist/**',
-      '**/node_modules/**',
-      'services/**',
-      'apps/chat/public/**',
-      'scripts/**',
-      'coverage/**',
-      'playwright-report/**',
-    ],
+    ignores: ['**/dist/**', '**/node_modules/**', 'services/**', 'apps/chat/public/**', 'scripts/**', 'coverage/**', 'playwright-report/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

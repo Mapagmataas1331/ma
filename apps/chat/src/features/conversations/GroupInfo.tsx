@@ -81,7 +81,9 @@ export function GroupInfo({
             }}
           >
             <Input value={title} aria-label={t('groupName')} placeholder={t('groupName')} onChange={(e) => setTitle(e.target.value)} />
-            <Button type="submit" variant="outline" className="shrink-0" disabled={busy || title.trim() === conversation.title}>{t('rename')}</Button>
+            <Button type="submit" variant="outline" className="shrink-0" disabled={busy || title.trim() === conversation.title}>
+              {t('rename')}
+            </Button>
           </form>
         ) : null}
         <ul className="max-h-64 space-y-1 overflow-y-auto">
@@ -89,19 +91,41 @@ export function GroupInfo({
             <li key={member.id} className="flex items-center gap-3 rounded-sm px-1 py-1.5">
               <span className="relative shrink-0">
                 <UserAvatar username={member.username} className="size-8" />
-                <span className="absolute right-0 bottom-0"><PresenceDot online={member.id === me || online.has(member.id)} /></span>
+                <span className="absolute right-0 bottom-0">
+                  <PresenceDot online={member.id === me || online.has(member.id)} />
+                </span>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm">{member.display_name || member.username}{member.id === me ? ` · ${t('you')}` : ''}</span>
-                <span className="block text-xs text-muted">@{member.username} · {t(`role_${member.role}`)}</span>
+                <span className="block truncate text-sm">
+                  {member.display_name || member.username}
+                  {member.id === me ? ` · ${t('you')}` : ''}
+                </span>
+                <span className="block text-xs text-muted">
+                  @{member.username} · {t(`role_${member.role}`)}
+                </span>
               </span>
               {manager && member.id !== me && member.role !== 'owner' && !(mine?.role === 'admin' && member.role === 'admin') ? (
-                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => api(`/v1/conversations/${conversation.id}/members/${member.id}`, { method: 'DELETE' }))}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void run(() => api(`/v1/conversations/${conversation.id}/members/${member.id}`, { method: 'DELETE' }))}
+                >
                   {t('remove')}
                 </Button>
               ) : null}
               {owner && member.id !== me ? (
-                <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { if (window.confirm(t('transferOwnershipConfirm', { name: member.display_name || member.username }))) void run(() => api(`/v1/conversations/${conversation.id}/transfer`, { method: 'POST', body: JSON.stringify({ user_id: member.id }) })) }}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm(t('transferOwnershipConfirm', { name: member.display_name || member.username })))
+                      void run(() => api(`/v1/conversations/${conversation.id}/transfer`, { method: 'POST', body: JSON.stringify({ user_id: member.id }) }))
+                  }}
+                >
                   {t('makeOwner')}
                 </Button>
               ) : null}
@@ -114,27 +138,53 @@ export function GroupInfo({
             onSubmit={(e) => {
               e.preventDefault()
               if (!adding) return
-              void run(() => api(`/v1/conversations/${conversation.id}/members`, { method: 'POST', body: JSON.stringify({ user_id: adding }) }), () => setAdding(''))
+              void run(
+                () => api(`/v1/conversations/${conversation.id}/members`, { method: 'POST', body: JSON.stringify({ user_id: adding }) }),
+                () => setAdding(''),
+              )
             }}
           >
-            <select className="h-10 min-w-0 flex-1 rounded-sm border border-line bg-surface-1 px-2 text-sm" aria-label={t('addMember')} value={adding} onChange={(e) => setAdding(e.target.value)}>
+            <select
+              className="h-10 min-w-0 flex-1 rounded-sm border border-line bg-surface-1 px-2 text-sm"
+              aria-label={t('addMember')}
+              value={adding}
+              onChange={(e) => setAdding(e.target.value)}
+            >
               <option value="">{t('addMember')}</option>
               {candidates.map((person) => (
-                <option key={person.id} value={person.id}>{person.display_name || person.username}</option>
+                <option key={person.id} value={person.id}>
+                  {person.display_name || person.username}
+                </option>
               ))}
             </select>
-            <Button type="submit" variant="outline" className="shrink-0" disabled={busy || !adding}>{t('add')}</Button>
+            <Button type="submit" variant="outline" className="shrink-0" disabled={busy || !adding}>
+              {t('add')}
+            </Button>
           </form>
         ) : null}
         <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
           {owner && !alone ? <p className="mr-auto self-center text-xs text-muted">{t('ownerMustTransfer')}</p> : null}
           {owner ? (
-            <Button type="button" variant="danger" disabled={busy} onClick={() => { if (window.confirm(t('deleteGroupConfirm'))) void run(() => api(`/v1/conversations/${conversation.id}`, { method: 'DELETE' }), onLeft) }}>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm(t('deleteGroupConfirm'))) void run(() => api(`/v1/conversations/${conversation.id}`, { method: 'DELETE' }), onLeft)
+              }}
+            >
               {t('deleteGroup')}
             </Button>
           ) : null}
           {!owner || alone ? (
-            <Button type="button" variant="outline" disabled={busy} onClick={() => { if (window.confirm(t('leaveGroupConfirm'))) void run(() => api(`/v1/conversations/${conversation.id}/leave`, { method: 'POST' }), onLeft) }}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm(t('leaveGroupConfirm'))) void run(() => api(`/v1/conversations/${conversation.id}/leave`, { method: 'POST' }), onLeft)
+              }}
+            >
               {t('leaveGroup')}
             </Button>
           ) : null}

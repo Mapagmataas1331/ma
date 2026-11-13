@@ -81,10 +81,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [mode, accentH, resolved])
 
-  const value = useMemo(
-    () => ({ mode, accentH, resolved, setMode, setAccentH }),
-    [mode, accentH, resolved],
-  )
+  const value = useMemo(() => ({ mode, accentH, resolved, setMode, setAccentH }), [mode, accentH, resolved])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

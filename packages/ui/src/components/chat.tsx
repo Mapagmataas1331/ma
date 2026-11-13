@@ -42,7 +42,12 @@ export function MessageBubble({
   children: ReactNode
 }) {
   const bubble = (
-    <div className={cn('px-3.5 py-2 text-sm leading-relaxed break-words shadow-float backdrop-blur-md', mine ? 'rounded-lg rounded-br-sm bg-accent/92 text-accent-fg' : 'ma-surface rounded-lg rounded-bl-sm border border-line/70 bg-surface-1 text-fg')}>
+    <div
+      className={cn(
+        'px-3.5 py-2 text-sm leading-relaxed break-words shadow-float backdrop-blur-md',
+        mine ? 'rounded-lg rounded-br-sm bg-accent/92 text-accent-fg' : 'ma-surface rounded-lg rounded-bl-sm border border-line/70 bg-surface-1 text-fg',
+      )}
+    >
       {sender && !grouped ? <p className="mb-0.5 text-xs font-medium text-accent">{sender}</p> : null}
       {children}
       {time || status ? (
@@ -56,7 +61,9 @@ export function MessageBubble({
   return (
     <div className={cn('pointer-events-none flex w-full', mine ? 'justify-end' : 'justify-start', grouped ? 'mt-0.5' : 'mt-3')}>
       {menu?.items.length ? (
-        <HoldMenu className="pointer-events-auto !min-w-[auto] max-w-[min(85%,34rem)]" label={menu.label} items={menu.items}>{bubble}</HoldMenu>
+        <HoldMenu className="pointer-events-auto !min-w-[auto] max-w-[min(85%,34rem)]" label={menu.label} items={menu.items}>
+          {bubble}
+        </HoldMenu>
       ) : (
         <div className="pointer-events-auto max-w-[min(85%,34rem)]">{bubble}</div>
       )}
@@ -99,9 +106,15 @@ export function TransferProgress({ title, loaded, total, startedAt, onCancel }: 
     <div className="rounded-md border border-line bg-surface-2 p-3">
       <div className="mb-1 flex items-center justify-between gap-3">
         <p className="truncate text-sm">{title}</p>
-        {onCancel ? <button type="button" className="ma-focusable shrink-0 rounded-sm px-1.5 py-0.5 text-xs text-muted transition hover:bg-surface-3 hover:text-fg" onClick={onCancel}>{t('cancel')}</button> : null}
+        {onCancel ? (
+          <button type="button" className="ma-focusable shrink-0 rounded-sm px-1.5 py-0.5 text-xs text-muted transition hover:bg-surface-3 hover:text-fg" onClick={onCancel}>
+            {t('cancel')}
+          </button>
+        ) : null}
       </div>
-      <p className="mb-2 text-xs text-muted">{formatSize(loaded)} / {formatSize(total)} · {formatSize(rate)}/s{eta ? ` · ${t('timeLeft', { time: eta })}` : ''}</p>
+      <p className="mb-2 text-xs text-muted">
+        {formatSize(loaded)} / {formatSize(total)} · {formatSize(rate)}/s{eta ? ` · ${t('timeLeft', { time: eta })}` : ''}
+      </p>
       <Progress value={pct} label={title} />
     </div>
   )
@@ -181,7 +194,11 @@ export function MessageAttachments({
   function wrap(file: ChatFile, node: ReactNode) {
     const items = fileMenu?.(file) ?? []
     if (!items.length) return <div key={file.id}>{node}</div>
-    return <HoldMenu key={file.id} label={file.name} items={items}>{node}</HoldMenu>
+    return (
+      <HoldMenu key={file.id} label={file.name} items={items}>
+        {node}
+      </HoldMenu>
+    )
   }
   return (
     <div className="space-y-2">
@@ -189,26 +206,41 @@ export function MessageAttachments({
         <div className={images.length > 1 ? 'grid grid-cols-2 gap-1' : ''}>
           {images.map((file) => {
             const state = availability?.(file)
-            return wrap(file, file.url ? (
-              <button type="button" className="block w-full" onClick={() => onView?.(file)}>
-                <img src={file.url} alt={file.name} className="max-h-72 w-full rounded-md object-cover" />
-              </button>
-            ) : (
-              <button type="button" className="flex min-h-24 w-full flex-col items-start justify-center rounded-md bg-black/10 px-3 py-2 text-left" onClick={() => onView?.(file)} disabled={state === 'gone'}>
-                <span className="w-full truncate text-sm font-medium">{file.name}</span>
-                <span className="text-xs opacity-80">{formatSize(file.size)}</span>
-                <span className={cn('text-xs', state ? availabilityTone(state) : 'opacity-80')}>{state ? availabilityLabel(t, state, file) : t('view')}</span>
-              </button>
-            ))
+            return wrap(
+              file,
+              file.url ? (
+                <button type="button" className="block w-full" onClick={() => onView?.(file)}>
+                  <img src={file.url} alt={file.name} className="max-h-72 w-full rounded-md object-cover" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="flex min-h-24 w-full flex-col items-start justify-center rounded-md bg-black/10 px-3 py-2 text-left"
+                  onClick={() => onView?.(file)}
+                  disabled={state === 'gone'}
+                >
+                  <span className="w-full truncate text-sm font-medium">{file.name}</span>
+                  <span className="text-xs opacity-80">{formatSize(file.size)}</span>
+                  <span className={cn('text-xs', state ? availabilityTone(state) : 'opacity-80')}>{state ? availabilityLabel(t, state, file) : t('view')}</span>
+                </button>
+              ),
+            )
           })}
         </div>
       ) : null}
-      {videos.map((file) => wrap(file, (
-        <video src={file.url} controls playsInline className="max-h-72 w-full rounded-md bg-black" />
-      )))}
-      {rest.map((file) => wrap(file, (
-        <FileOffer file={file} state={availability?.(file)} downloading={downloading === file.id} onDownload={onDownload ? () => onDownload(file) : undefined} onView={onView ? () => onView(file) : undefined} />
-      )))}
+      {videos.map((file) => wrap(file, <video src={file.url} controls playsInline className="max-h-72 w-full rounded-md bg-black" />))}
+      {rest.map((file) =>
+        wrap(
+          file,
+          <FileOffer
+            file={file}
+            state={availability?.(file)}
+            downloading={downloading === file.id}
+            onDownload={onDownload ? () => onDownload(file) : undefined}
+            onView={onView ? () => onView(file) : undefined}
+          />,
+        ),
+      )}
       {!expanded && files.length > 5 && onExpand ? (
         <button type="button" className="text-xs underline underline-offset-2" onClick={onExpand}>
           {t('moreFiles', { count: files.length - 5 })}
@@ -218,7 +250,19 @@ export function MessageAttachments({
   )
 }
 
-function FileOffer({ file, state, downloading, onDownload, onView }: { file: ChatFile; state?: FileAvailability; downloading?: boolean; onDownload?: () => void; onView?: () => void }) {
+function FileOffer({
+  file,
+  state,
+  downloading,
+  onDownload,
+  onView,
+}: {
+  file: ChatFile
+  state?: FileAvailability
+  downloading?: boolean
+  onDownload?: () => void
+  onView?: () => void
+}) {
   const { t } = useTranslation('common')
   const format = fileFormat(file.name, file.mime)
   const blocked = state === 'gone' || state === 'offline'
@@ -226,7 +270,9 @@ function FileOffer({ file, state, downloading, onDownload, onView }: { file: Cha
     <div className="min-w-48 rounded-md bg-black/10 px-3 py-2">
       <button type="button" className="block w-full text-left" onClick={onView}>
         <p className="truncate text-sm font-medium">{file.name}</p>
-        <p className="text-xs opacity-80">{format} · {formatSize(file.size)}</p>
+        <p className="text-xs opacity-80">
+          {format} · {formatSize(file.size)}
+        </p>
         {state ? <p className={cn('text-xs', availabilityTone(state))}>{availabilityLabel(t, state, file)}</p> : null}
       </button>
       {file.url && file.mime.startsWith('audio/') ? <audio src={file.url} controls className="mt-2 w-full" /> : null}
@@ -282,10 +328,16 @@ export function ConversationListItem({
   onClick?: () => void
 }) {
   return (
-    <button type="button" onClick={onClick} className={cn('ma-focusable flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition hover:bg-surface-2/80', active && 'bg-surface-2/90')}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn('ma-focusable flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition hover:bg-surface-2/80', active && 'bg-surface-2/90')}
+    >
       <span className="relative">
         <span className="flex size-10 items-center justify-center rounded-full bg-accent/15 text-sm font-semibold text-accent">{name.slice(0, 1).toUpperCase()}</span>
-        <span className="absolute right-0 bottom-0"><PresenceDot online={!!online} /></span>
+        <span className="absolute right-0 bottom-0">
+          <PresenceDot online={!!online} />
+        </span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">

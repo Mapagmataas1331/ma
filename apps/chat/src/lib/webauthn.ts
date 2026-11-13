@@ -99,11 +99,7 @@ export async function createPrfCredential(opts: {
   }
 }
 
-export async function evaluatePrf(
-  credentialId: ArrayBuffer | Uint8Array | string,
-  prfSalt: Uint8Array,
-  signal?: AbortSignal,
-): Promise<Uint8Array | null> {
+export async function evaluatePrf(credentialId: ArrayBuffer | Uint8Array | string, prfSalt: Uint8Array, signal?: AbortSignal): Promise<Uint8Array | null> {
   if (signal?.aborted) throw new DOMException('aborted', 'AbortError')
   try {
     const id = typeof credentialId === 'string' ? unb64(credentialId) : credentialId instanceof Uint8Array ? credentialId : new Uint8Array(credentialId)

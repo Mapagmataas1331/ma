@@ -91,9 +91,7 @@
         "Даты, часовые пояса и выбранные диапазоны.",
         "Адаптивный интерфейс, локализация и сборка под Nginx/subpath."
       ],
-      "screenshots": [
-        { "src": "/screenshots/db-plots.png", "alt": "Графики db-plots", "caption": "Графики по каналам" }
-      ],
+      "screenshots": [{ "src": "/screenshots/db-plots.png", "alt": "Графики db-plots", "caption": "Графики по каналам" }],
       "featured": true
     },
     {
@@ -125,7 +123,11 @@
       ],
       "screenshots": [
         { "src": "/screenshots/materials-tracker-materials.webp", "alt": "Каталог материалов в Exomaterial", "caption": "Каталог материалов" },
-        { "src": "/screenshots/materials-tracker-purchase-list.webp", "alt": "Список «Требуется закупка» в Exomaterial", "caption": "«Требуется закупка» формируется автоматически" }
+        {
+          "src": "/screenshots/materials-tracker-purchase-list.webp",
+          "alt": "Список «Требуется закупка» в Exomaterial",
+          "caption": "«Требуется закупка» формируется автоматически"
+        }
       ],
       "featured": true
     },
@@ -135,9 +137,7 @@
       "tags": ["IAM", "Keycloak"],
       "summary": "Realms, клиенты и роли. OIDC в приложениях: keycloak-js на фронтенде и проверка JWT с ролями на API.",
       "bullets": [],
-      "screenshots": [
-        { "src": "/screenshots/keycloak.png", "alt": "Админка Keycloak", "caption": "Админка" }
-      ],
+      "screenshots": [{ "src": "/screenshots/keycloak.png", "alt": "Админка Keycloak", "caption": "Админка" }],
       "featured": false
     }
   ],
@@ -145,7 +145,10 @@
   "opsLead": "Готовлю Linux-серверы и сопровождаю приложения после запуска.",
   "ops": [
     { "title": "База Linux", "bullets": ["Debian/Ubuntu: пакеты и каталоги", "Пользователи, sudo, права и SSH-ключи", "Диски, журналы и ротация", "Cron и systemd timers"] },
-    { "title": "Сеть и безопасность", "bullets": ["Минимальный набор открытых портов", "Nginx и Caddy", "TLS-сертификаты", "Секреты в окружении и отдельные пользователи сервисов"] },
+    {
+      "title": "Сеть и безопасность",
+      "bullets": ["Минимальный набор открытых портов", "Nginx и Caddy", "TLS-сертификаты", "Секреты в окружении и отдельные пользователи сервисов"]
+    },
     { "title": "Сервисы и данные", "bullets": ["systemd и journalctl", "PostgreSQL, Redis и TimescaleDB", "Python venv, Uvicorn и Hypercorn", "Сборка frontend через Vite/pnpm"] },
     { "title": "Эксплуатация", "bullets": ["Health-check’и, логи, память и диск", "Резервные копии", "Grafana и временные ряды", "Инструкции по запуску и сбоям"] }
   ],

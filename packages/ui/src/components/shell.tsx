@@ -67,7 +67,8 @@ function SiteSwitcher({ sites }: { sites: SiteLink[] }) {
     <button
       type="button"
       className="ma-focusable group inline-flex h-9 max-w-[min(100%,14rem)] cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-left transition duration-200 ease-[cubic-bezier(.2,.8,.2,1)] hover:-translate-y-px hover:bg-surface-2/80 active:translate-y-0 active:scale-[0.98]"
-      aria-label={t('sites')} title={t('sitesHint')}
+      aria-label={t('sites')}
+      title={t('sitesHint')}
       {...(extra ? { 'aria-haspopup': 'menu' as const, 'aria-expanded': false, ...extra } : {})}
     >
       <span className="min-w-0 truncate font-semibold tracking-tight">
@@ -246,7 +247,13 @@ export function AppShell({
             <CommandDialog items={commandItems} open={command} onOpenChange={setCommand} />
           </Deferred>
         ) : null}
-        <main id="main-content" tabIndex={-1} className={cn('mx-auto w-full max-w-6xl outline-none', fill ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-w-0 flex-1 px-4 py-6 sm:py-10')}>{children}</main>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={cn('mx-auto w-full max-w-6xl outline-none', fill ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'min-w-0 flex-1 px-4 py-6 sm:py-10')}
+        >
+          {children}
+        </main>
       </div>
     </AppSettingsSlot.Provider>
   )

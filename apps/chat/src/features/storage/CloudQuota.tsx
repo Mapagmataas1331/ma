@@ -52,7 +52,11 @@ export function CloudQuotaDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t('cloudStorage')}
-      description={need > 0 ? t('cloudQuotaHit', { used: formatBytes(used), limit: formatBytes(limit), need: formatBytes(need), room: formatBytes(room) }) : t('cloudStorageLead', { limit: formatBytes(limit || mailboxLimits().userQuotaBytes) })}
+      description={
+        need > 0
+          ? t('cloudQuotaHit', { used: formatBytes(used), limit: formatBytes(limit), need: formatBytes(need), room: formatBytes(room) })
+          : t('cloudStorageLead', { limit: formatBytes(limit || mailboxLimits().userQuotaBytes) })
+      }
     >
       <p className="mb-3 text-sm text-muted">{t('cloudExpires')}</p>
       <p className="mb-3 text-sm">{t('cloudUsed', { used: formatBytes(used), limit: formatBytes(limit || mailboxLimits().userQuotaBytes) })}</p>
@@ -68,7 +72,9 @@ export function CloudQuotaDialog({
                   {` · ${t('cloudWaiting', { count: file.waiting })}`}
                 </span>
               </span>
-              <Button variant="outline" className="shrink-0" onClick={() => onRemove(file.file_id)}>{t('cloudRemove')}</Button>
+              <Button variant="outline" className="shrink-0" onClick={() => onRemove(file.file_id)}>
+                {t('cloudRemove')}
+              </Button>
             </li>
           ))}
         </ul>

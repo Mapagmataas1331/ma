@@ -1,18 +1,4 @@
-import {
-  TAU,
-  applyGrain,
-  clamp01,
-  fbm,
-  freeCanvas,
-  grainTile,
-  makeLayer,
-  mix,
-  perlin,
-  rng,
-  smooth,
-  type Ctx,
-  type SkyScene,
-} from './kit'
+import { TAU, applyGrain, clamp01, fbm, freeCanvas, grainTile, makeLayer, mix, perlin, rng, smooth, type Ctx, type SkyScene } from './kit'
 
 /**
  * Daytime sky toolkit: warm light from the sun (bloom, faint breathing god-rays, floating
@@ -144,11 +130,7 @@ const HAZE_RGB: [number, number, number] = [240, 244, 250]
 
 /** One horizontally tiling band of cumulus tops: a foreshortened cauliflower merged into a lit height field. */
 /** Generator so the work can be time-sliced across frames (yields once per row). */
-function* makeBand(
-  Tw: number,
-  bh: number,
-  { seed, rMax, lineY, haze, zBase }: BandOpts,
-): Generator<void, HTMLCanvasElement, void> {
+function* makeBand(Tw: number, bh: number, { seed, rMax, lineY, haze, zBase }: BandOpts): Generator<void, HTMLCanvasElement, void> {
   const R = rng(seed)
   const edgeN = perlin(seed * 5 + 3)
   const bumpN = perlin(seed * 11 + 1)
@@ -315,9 +297,7 @@ function makeWisp(wCss: number, hCss: number, seed: number) {
       const u = x / w
       const v = y / h
       const shear = (v - 0.5) * 0.25 + Math.sin(u * 3.1) * 0.08 // slight arc
-      const env =
-        Math.pow(Math.max(0, 1 - Math.pow((u - 0.5) / 0.5, 2)), 1.5) *
-        Math.exp(-Math.pow((v - 0.5 - shear * 0.6) / 0.26, 2))
+      const env = Math.pow(Math.max(0, 1 - Math.pow((u - 0.5) / 0.5, 2)), 1.5) * Math.exp(-Math.pow((v - 0.5 - shear * 0.6) / 0.26, 2))
       const f = fbm(n, u * 2.2, v * 5 + u * 1.5, 5)
       const o = (y * w + x) * 4
       px[o] = px[o + 1] = px[o + 2] = 255
@@ -769,12 +749,7 @@ export function createDayScene(cfg: DayConfig): SkyScene {
         const mx = W * x
         const my = H * y
         const pad = mr * 2
-        const hidden =
-          content &&
-          mx + pad > content.x &&
-          mx - pad < content.x + content.w &&
-          my + pad > content.y &&
-          my - pad < content.y + content.h
+        const hidden = content && mx + pad > content.x && mx - pad < content.x + content.w && my + pad > content.y && my - pad < content.y + content.h
         if (!hidden && W >= 560) paintMoon(g, mx, my, mr, alpha)
       }
       // soft brightening behind the content (keeps text contrast high where it matters)
@@ -829,9 +804,7 @@ export function createDayScene(cfg: DayConfig): SkyScene {
           })
         }
       }
-      const count = cfg.motes
-        ? Math.round(Math.min(cfg.motes, Math.max(cfg.motes / 3, (W * H) / 42000)))
-        : 0
+      const count = cfg.motes ? Math.round(Math.min(cfg.motes, Math.max(cfg.motes / 3, (W * H) / 42000))) : 0
       if (prevW !== W || motes.length !== count) {
         motes = []
         for (let i = 0; i < count; i++) motes.push(spawnMote(R, true))
@@ -1030,8 +1003,7 @@ export function createDayScene(cfg: DayConfig): SkyScene {
           if (!still) {
             m.x += (m.vx + Math.sin(t * 0.21 + m.ph) * 1.6) * dt
             m.y += (m.vy + Math.cos(t * 0.17 + m.ph * 1.3) * 1.2) * dt
-            if (m.x < -20 || m.x > W + 20 || m.y < -20 || m.y > seaTop)
-              Object.assign(m, spawnMote(Math.random, false))
+            if (m.x < -20 || m.x > W + 20 || m.y < -20 || m.y > seaTop) Object.assign(m, spawnMote(Math.random, false))
           }
           const d = Math.hypot(m.x - SX, m.y - SY) / DIAG
           const tw = 0.55 + 0.45 * Math.sin((t * TAU) / m.per + m.ph)

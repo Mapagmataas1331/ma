@@ -173,11 +173,23 @@ export function AccountSettings() {
             {mode === 'up' ? <Input placeholder={t('inviteCode')} aria-label={t('inviteCode')} value={invite} onChange={(e) => setInvite(e.target.value)} required /> : null}
             <Input placeholder={t('username')} aria-label={t('username')} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
             {mode === 'up' ? <Input placeholder={t('displayName')} aria-label={t('displayName')} value={display} onChange={(e) => setDisplay(e.target.value)} /> : null}
-            <Input type="password" placeholder={t('accountPassword')} aria-label={t('accountPassword')} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <Input
+              type="password"
+              placeholder={t('accountPassword')}
+              aria-label={t('accountPassword')}
+              autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
             {error ? <p className="text-sm text-danger">{error}</p> : null}
             <Button type="submit">{mode === 'up' ? t('register') : t('signIn')}</Button>
             {mode === 'in' ? (
-              <button type="button" className="block text-sm text-accent/80 underline decoration-accent/25 underline-offset-2 hover:text-accent hover:decoration-accent/50" onClick={() => setMode('up')}>
+              <button
+                type="button"
+                className="block text-sm text-accent/80 underline decoration-accent/25 underline-offset-2 hover:text-accent hover:decoration-accent/50"
+                onClick={() => setMode('up')}
+              >
                 {t('haveInvite')}
               </button>
             ) : null}
@@ -206,21 +218,36 @@ export function AccountSettings() {
         <form className="space-y-3 border-t border-line px-4 py-3" onSubmit={(e) => void saveProfile(e)}>
           <p className="text-sm font-medium">{t('editProfile')}</p>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-display-name" className="text-xs text-muted">{t('displayName')}</Label>
+            <Label htmlFor="edit-display-name" className="text-xs text-muted">
+              {t('displayName')}
+            </Label>
             <Input id="edit-display-name" placeholder={t('displayName')} aria-label={t('displayName')} value={editDisplay} onChange={(e) => setEditDisplay(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-username" className="text-xs text-muted">{t('username')}</Label>
-            <Input id="edit-username" placeholder={t('username')} aria-label={t('username')} value={editUsername} onChange={(e) => setEditUsername(e.target.value)} disabled={!!account.username_next_at} />
+            <Label htmlFor="edit-username" className="text-xs text-muted">
+              {t('username')}
+            </Label>
+            <Input
+              id="edit-username"
+              placeholder={t('username')}
+              aria-label={t('username')}
+              value={editUsername}
+              onChange={(e) => setEditUsername(e.target.value)}
+              disabled={!!account.username_next_at}
+            />
           </div>
           <p className="text-xs text-muted">
-            {account.username_next_at
-              ? t('usernameCooldown', { date: new Date(account.username_next_at).toLocaleDateString() })
-              : t('usernameChangeHint')}
+            {account.username_next_at ? t('usernameCooldown', { date: new Date(account.username_next_at).toLocaleDateString() }) : t('usernameChangeHint')}
           </p>
-          {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
+          {error ? (
+            <p className="text-sm text-danger" role="alert">
+              {error}
+            </p>
+          ) : null}
           {profileSaved ? <p className="text-sm text-accent">{profileSaved}</p> : null}
-          <Button type="submit" disabled={profileBusy}>{t('saveProfile')}</Button>
+          <Button type="submit" disabled={profileBusy}>
+            {t('saveProfile')}
+          </Button>
         </form>
         <SettingsRow label={t('invitesLeft')}>
           <span className="text-sm">{account.invite_credits}</span>
@@ -230,7 +257,12 @@ export function AccountSettings() {
             {t('createInvite')}
           </Button>
         </SettingsRow>
-        {code ? <p className="px-4 py-2 font-mono text-sm">{code}<span className="mt-1 block font-sans text-xs text-muted">{t('inviteOnce')}</span></p> : null}
+        {code ? (
+          <p className="px-4 py-2 font-mono text-sm">
+            {code}
+            <span className="mt-1 block font-sans text-xs text-muted">{t('inviteOnce')}</span>
+          </p>
+        ) : null}
         <SettingsRow label={t('openInvites')}>
           {account.open_invites?.length ? (
             <span className="text-xs text-muted">{account.open_invites.length}</span>
@@ -243,7 +275,9 @@ export function AccountSettings() {
             {account.open_invites.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
                 <span className="text-xs text-muted">{new Date(item.expires_at).toLocaleDateString()}</span>
-                <Button variant="ghost" onClick={() => void revokeInvite(item.id)}>{t('revokeInvite')}</Button>
+                <Button variant="ghost" onClick={() => void revokeInvite(item.id)}>
+                  {t('revokeInvite')}
+                </Button>
               </li>
             ))}
           </ul>

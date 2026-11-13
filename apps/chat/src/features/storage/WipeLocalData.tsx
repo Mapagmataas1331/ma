@@ -15,7 +15,9 @@ export function WipeLocalData({ children }: { children?: React.ReactNode }) {
     <SettingsSection title={t('localData')} description={t('localDataLead')}>
       {children}
       <SettingsRow label={t('wipeLocal')} hint={t('wipeLocalHint')}>
-        <Button type="button" variant="danger" onClick={() => setOpen(true)}>{t('wipeLocal')}</Button>
+        <Button type="button" variant="danger" onClick={() => setOpen(true)}>
+          {t('wipeLocal')}
+        </Button>
       </SettingsRow>
       <Dialog open={open} onOpenChange={setOpen} title={t('wipeLocal')} description={t('wipeLocalConfirm')}>
         <div className="flex flex-col gap-3">
@@ -27,7 +29,9 @@ export function WipeLocalData({ children }: { children?: React.ReactNode }) {
           </ul>
           <p className="text-sm text-muted">{t('wipeKeepsAccount')}</p>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={busy}>{t('cancel')}</Button>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+              {t('cancel')}
+            </Button>
             <Button
               type="button"
               variant="danger"

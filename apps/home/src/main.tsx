@@ -48,13 +48,14 @@ const GalleryPage = lazy(() => import('./routes/gallery').then((m) => ({ default
 
 // Two fixed paths do not need a router: dropping react-router takes ~45 KB gzip off the first load.
 // Anything else never reaches this bundle (the host serves 404.html; see notFoundPlugin / _redirects).
-const page = window.location.pathname.replace(/\/+$/, '') === '/dev/gallery' ? (
-  <Suspense fallback={null}>
-    <GalleryPage />
-  </Suspense>
-) : (
-  <HomePage />
-)
+const page =
+  window.location.pathname.replace(/\/+$/, '') === '/dev/gallery' ? (
+    <Suspense fallback={null}>
+      <GalleryPage />
+    </Suspense>
+  ) : (
+    <HomePage />
+  )
 
 const root = document.getElementById('root')
 if (!root) throw new Error('root missing')

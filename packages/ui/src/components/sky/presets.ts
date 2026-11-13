@@ -132,11 +132,7 @@ export const SKY_PRESETS: Record<SkyVariant, Preset> = {
       zenith: { rgb: ZENITH, alpha: 0.34 },
       halo: { alpha: 0.42, r: 0.62 },
       moon: { x: 0.13, y: 0.2, r: 24, alpha: 0.85 },
-      floaters: [
-        cumulus(0.09, 0.52, 0.15, 240, 0.95, 21),
-        cumulus(0.91, 0.62, 0.13, 210, 0.9, 34),
-        cumulus(0.84, 0.36, 0.08, 130, 0.75, 47),
-      ],
+      floaters: [cumulus(0.09, 0.52, 0.15, 240, 0.95, 21), cumulus(0.91, 0.62, 0.13, 210, 0.9, 34), cumulus(0.84, 0.36, 0.08, 130, 0.75, 47)],
     },
   },
 

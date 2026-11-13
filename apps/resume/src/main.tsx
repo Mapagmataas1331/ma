@@ -39,14 +39,17 @@ function Shell() {
   return (
     <AppShell
       sites={sites}
-      nav={[
-        ...sections.map((section) => ({ href: `#${section.id}`, label: section.label })),
-        { href: origins.projects, label: t('allProjects'), external: true },
-      ]}
+      nav={[...sections.map((section) => ({ href: `#${section.id}`, label: section.label })), { href: origins.projects, label: t('allProjects'), external: true }]}
       actions={<LanguageSwitch />}
       commandItems={[
         ...sites.map((site) => ({ id: `site-${site.short}`, label: site.label, onSelect: () => window.location.assign(site.href) })),
-        ...sections.map((section) => ({ id: section.id, label: section.label, onSelect: () => { window.location.hash = section.id } })),
+        ...sections.map((section) => ({
+          id: section.id,
+          label: section.label,
+          onSelect: () => {
+            window.location.hash = section.id
+          },
+        })),
         { id: 'all-projects', label: t('allProjects'), onSelect: () => window.location.assign(origins.projects) },
       ]}
     >

@@ -16,9 +16,7 @@ describe('chat _headers', () => {
 
   it('adds a local API origin and its ws twin to connect-src', () => {
     const out = addConnectSrc(prod, 'http://localhost:8080')
-    expect(out).toContain(
-      "connect-src 'self' https://api.ma.cyou wss://api.ma.cyou http://localhost:8080 ws://localhost:8080;",
-    )
+    expect(out).toContain("connect-src 'self' https://api.ma.cyou wss://api.ma.cyou http://localhost:8080 ws://localhost:8080;")
     expect(out.split('\n').filter((line) => line.includes('localhost'))).toHaveLength(1)
     expect(out.replace(/connect-src[^;]*;/, '')).toBe(prod.replace(/connect-src[^;]*;/, ''))
   })
@@ -26,9 +24,7 @@ describe('chat _headers', () => {
   it('uses wss for https origins and does not duplicate sources', () => {
     const out = addConnectSrc(prod, 'https://api.ma.cyou/')
     expect(out).toBe(prod)
-    expect(addConnectSrc(prod, 'https://staging.example')).toContain(
-      'https://staging.example wss://staging.example;',
-    )
+    expect(addConnectSrc(prod, 'https://staging.example')).toContain('https://staging.example wss://staging.example;')
   })
 })
 

@@ -1,20 +1,5 @@
 import { authApi, type BadgeTrack, type PublicProfile } from '@ma/api-client'
-import {
-  CalendarDays,
-  Crown,
-  House,
-  Link2,
-  MonitorSmartphone,
-  Orbit,
-  Smartphone,
-  Sparkles,
-  Tablets,
-  TreeDeciduous,
-  Trees,
-  UserRound,
-  Users,
-  UsersRound,
-} from 'lucide-react'
+import { CalendarDays, Crown, House, Link2, MonitorSmartphone, Orbit, Smartphone, Sparkles, Tablets, TreeDeciduous, Trees, UserRound, Users, UsersRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { UserAvatar } from './identicon'
@@ -102,9 +87,7 @@ function trackMeta(track: BadgeTrack, t: (key: string, opts?: Record<string, unk
   }
   const tier = track.tier || ''
   const name = track.tier ? t(`badge_${track.tier}`) : t(visual.noneKey)
-  const progress = track.next != null
-    ? t(visual.progressKey, { count: track.value, next: track.next })
-    : t(visual.maxKey, { count: track.value })
+  const progress = track.next != null ? t(visual.progressKey, { count: track.value, next: track.next }) : t(visual.maxKey, { count: track.value })
   return {
     Icon: visual.icons[tier] ?? Sparkles,
     tone: visual.tones[tier] ?? visual.tones[''],
@@ -116,9 +99,7 @@ function trackMeta(track: BadgeTrack, t: (key: string, opts?: Record<string, unk
 /** One chip per progressive track. Icon and color follow the current tier. */
 export function BadgeRow({ tracks: trackList, badges }: { tracks?: BadgeTrack[]; badges?: string[] }) {
   const { t } = useTranslation('common')
-  const list = trackList?.length
-    ? trackList
-    : (badges ?? []).map((tier) => ({ id: 'invites', tier, value: 0, next: null as number | null }))
+  const list = trackList?.length ? trackList : (badges ?? []).map((tier) => ({ id: 'invites', tier, value: 0, next: null as number | null }))
   if (!list.length) return null
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -137,7 +118,19 @@ export function BadgeRow({ tracks: trackList, badges }: { tracks?: BadgeTrack[];
   )
 }
 
-export function ProfileButton({ username, displayName, className, actions = [], children }: { username: string; displayName?: string; className?: string; actions?: { id: string; label: string; onSelect: () => void }[]; children?: ReactNode }) {
+export function ProfileButton({
+  username,
+  displayName,
+  className,
+  actions = [],
+  children,
+}: {
+  username: string
+  displayName?: string
+  className?: string
+  actions?: { id: string; label: string; onSelect: () => void }[]
+  children?: ReactNode
+}) {
   const { t } = useTranslation('common')
   const [open, setOpen] = useState(false)
   const [profile, setProfile] = useState<PublicProfile | null>(null)
@@ -146,13 +139,16 @@ export function ProfileButton({ username, displayName, className, actions = [], 
   function show() {
     setOpen(true)
     setLoadError(false)
-    void authApi.profile(username).then((row) => {
-      setProfile(row)
-      setLoadError(false)
-    }).catch(() => {
-      setProfile(null)
-      setLoadError(true)
-    })
+    void authApi
+      .profile(username)
+      .then((row) => {
+        setProfile(row)
+        setLoadError(false)
+      })
+      .catch(() => {
+        setProfile(null)
+        setLoadError(true)
+      })
   }
 
   const name = profile?.display_name || displayName || username
@@ -167,12 +163,24 @@ export function ProfileButton({ username, displayName, className, actions = [], 
         <div className="flex flex-col items-center gap-3 text-center">
           <UserAvatar username={username} className="size-24" />
           <BadgeRow tracks={profile?.badge_tracks} badges={profile?.badges} />
-          {joined ? <p className="text-sm text-muted">{t('joined')} {joined}</p> : null}
+          {joined ? (
+            <p className="text-sm text-muted">
+              {t('joined')} {joined}
+            </p>
+          ) : null}
           {loadError ? <p className="text-sm text-danger">{t('profileLoadFailed')}</p> : null}
           {actions.length ? (
             <div className="flex w-full flex-col">
               {actions.map((action) => (
-                <button key={action.id} type="button" className="rounded-sm px-2 py-3 text-sm hover:bg-surface-2" onClick={() => { setOpen(false); action.onSelect() }}>
+                <button
+                  key={action.id}
+                  type="button"
+                  className="rounded-sm px-2 py-3 text-sm hover:bg-surface-2"
+                  onClick={() => {
+                    setOpen(false)
+                    action.onSelect()
+                  }}
+                >
                   {action.label}
                 </button>
               ))}

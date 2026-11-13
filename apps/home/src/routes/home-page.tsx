@@ -41,10 +41,7 @@ export function HomePage() {
             <ul className="flex flex-col">
               {links.map((link) => (
                 <li key={link.href}>
-                  <a
-                    href={link.href}
-                    className="home-link group -mx-3 flex items-center gap-4 rounded-md px-3 py-3.5"
-                  >
+                  <a href={link.href} className="home-link group -mx-3 flex items-center gap-4 rounded-md px-3 py-3.5">
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-medium tracking-tight sm:text-lg">
                         <span className="home-link-short text-accent">{link.short}</span>
@@ -52,10 +49,7 @@ export function HomePage() {
                       </span>
                       <span className="home-link-blurb mt-0.5 block text-sm text-muted">{copy[link.key]}</span>
                     </span>
-                    <span
-                      className="home-link-arrow flex size-9 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted"
-                      aria-hidden
-                    >
+                    <span className="home-link-arrow flex size-9 shrink-0 items-center justify-center rounded-full text-xl leading-none text-muted" aria-hidden>
                       →
                     </span>
                   </a>

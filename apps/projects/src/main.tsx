@@ -55,8 +55,22 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const router = createBrowserRouter([
-  { path: '/', element: <Shell><ListPage /></Shell> },
-  { path: '/p/:slug', element: <Shell><DetailPage /></Shell> },
+  {
+    path: '/',
+    element: (
+      <Shell>
+        <ListPage />
+      </Shell>
+    ),
+  },
+  {
+    path: '/p/:slug',
+    element: (
+      <Shell>
+        <DetailPage />
+      </Shell>
+    ),
+  },
 ])
 
 const root = document.getElementById('root')

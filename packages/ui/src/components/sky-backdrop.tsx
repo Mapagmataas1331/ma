@@ -52,13 +52,7 @@ export function SkyBackdrop({
   contentRef?: RefObject<HTMLElement | null>
 }) {
   const theme = useContext(ThemeContext)
-  const mode: Mode = theme
-    ? theme.resolved === 'dark'
-      ? 'night'
-      : 'day'
-    : typeof document === 'undefined'
-      ? 'day'
-      : htmlMode()
+  const mode: Mode = theme ? (theme.resolved === 'dark' ? 'night' : 'day') : typeof document === 'undefined' ? 'day' : htmlMode()
   const initial = useRef({ scene, mode })
   const setVariant = useRef<((variant: SkyVariant) => void) | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -91,8 +85,7 @@ export function SkyBackdrop({
     const scenes = new Map<string, SkyScene>()
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const coarse = window.matchMedia('(pointer: coarse)')
-    const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-      ?.saveData
+    const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
 
     let variant: SkyVariant = initial.current.scene
     let current: Mode = initial.current.mode
@@ -124,17 +117,13 @@ export function SkyBackdrop({
         content: r && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null,
       }
     }
-    const contentKey = (e: SceneEnv) =>
-      e.content
-        ? [e.content.x, e.content.y, e.content.w, e.content.h].map(Math.round).join(',')
-        : ''
+    const contentKey = (e: SceneEnv) => (e.content ? [e.content.x, e.content.y, e.content.w, e.content.h].map(Math.round).join(',') : '')
 
     const sceneFor = (key: string) => {
       let s = scenes.get(key)
       if (!s) {
         const [v, m] = key.split(':') as [SkyVariant, Mode]
-        s =
-          m === 'day' ? createDayScene(SKY_PRESETS[v].day) : createNightScene(SKY_PRESETS[v].night)
+        s = m === 'day' ? createDayScene(SKY_PRESETS[v].day) : createNightScene(SKY_PRESETS[v].night)
         scenes.set(key, s)
       }
       return s
@@ -256,8 +245,7 @@ export function SkyBackdrop({
     canvases[1 - active].style.opacity = '0'
     canvases[1 - active].style.zIndex = '0'
     const scrollParent = findScrollParent(root)
-    const readScroll = () =>
-      Math.min(800, Math.max(0, scrollParent.scrollTop || window.scrollY || 0))
+    const readScroll = () => Math.min(800, Math.max(0, scrollParent.scrollTop || window.scrollY || 0))
     if (parallax) shift = scroll = readScroll()
     relayout()
     kick()
@@ -371,14 +359,7 @@ export function SkyBackdrop({
   }, [parallax, contentRef])
 
   return (
-    <div
-      ref={rootRef}
-      className={cn('ma-sky', className)}
-      style={{ background: skyBaseCss(scene, mode) }}
-      data-scene={mode}
-      data-variant={scene}
-      aria-hidden
-    >
+    <div ref={rootRef} className={cn('ma-sky', className)} style={{ background: skyBaseCss(scene, mode) }} data-scene={mode} data-variant={scene} aria-hidden>
       <canvas ref={aRef} className="ma-sky__layer" />
       <canvas ref={bRef} className="ma-sky__layer" />
     </div>

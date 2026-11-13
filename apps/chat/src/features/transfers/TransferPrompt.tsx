@@ -59,14 +59,27 @@ export function TransferPrompt({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onLater() }} title={t('transferAsk')} description={working ? t('transferKeepOpen') : t('transferAskLead')}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onLater()
+      }}
+      title={t('transferAsk')}
+      description={working ? t('transferKeepOpen') : t('transferAskLead')}
+    >
       {working ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm" role="status" aria-live="polite">
             {status?.step === 'receiving' ? t('transferReceiving', { count: status.count ?? 0 }) : t('transferWaitingConfirm')}
           </p>
-          {fingerprint ? <p className="text-xs text-muted">{t('transferCompare')} <span className="font-mono text-sm text-fg">{fingerprint}</span></p> : null}
-          <Button type="button" variant="ghost" onClick={onLater}>{t('cancel')}</Button>
+          {fingerprint ? (
+            <p className="text-xs text-muted">
+              {t('transferCompare')} <span className="font-mono text-sm text-fg">{fingerprint}</span>
+            </p>
+          ) : null}
+          <Button type="button" variant="ghost" onClick={onLater}>
+            {t('cancel')}
+          </Button>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -78,24 +91,51 @@ export function TransferPrompt({
           <Input placeholder={t('pairingId')} aria-label={t('pairingId')} value={pairingId} onChange={(e) => setPairingId(e.target.value)} disabled={busy} />
           <Input placeholder={t('pairingCode')} aria-label={t('pairingCode')} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} disabled={busy} />
           {needPassword ? (
-            <Input type="password" placeholder={t('vaultPassword')} aria-label={t('vaultPassword')} autoComplete="new-password" value={vaultPassword} onChange={(e) => setVaultPassword(e.target.value)} disabled={busy} />
+            <Input
+              type="password"
+              placeholder={t('vaultPassword')}
+              aria-label={t('vaultPassword')}
+              autoComplete="new-password"
+              value={vaultPassword}
+              onChange={(e) => setVaultPassword(e.target.value)}
+              disabled={busy}
+            />
           ) : null}
           {needPassword ? <p className="text-xs text-muted">{t('transferPasswordHint')}</p> : null}
-          {status?.step === 'failed' && status.error && !error ? <p className="text-sm text-danger" role="alert">{status.error}</p> : null}
-          {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
-          <Button type="button" disabled={busy} onClick={() => void submitTransfer()}>{t('transferChats')}</Button>
-          {allowFresh ? (
-            <Button type="button" variant="outline" disabled={busy} onClick={() => {
-              const problem = vaultPasswordError(vaultPassword)
-              if (problem) {
-                setError(problem)
-                return
-              }
-              setError('')
-              onFresh(vaultPassword)
-            }}>{t('startFresh')}</Button>
+          {status?.step === 'failed' && status.error && !error ? (
+            <p className="text-sm text-danger" role="alert">
+              {status.error}
+            </p>
           ) : null}
-          <Button type="button" variant="ghost" disabled={busy} onClick={onLater}>{t('notNow')}</Button>
+          {error ? (
+            <p className="text-sm text-danger" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <Button type="button" disabled={busy} onClick={() => void submitTransfer()}>
+            {t('transferChats')}
+          </Button>
+          {allowFresh ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                const problem = vaultPasswordError(vaultPassword)
+                if (problem) {
+                  setError(problem)
+                  return
+                }
+                setError('')
+                onFresh(vaultPassword)
+              }}
+            >
+              {t('startFresh')}
+            </Button>
+          ) : null}
+          <Button type="button" variant="ghost" disabled={busy} onClick={onLater}>
+            {t('notNow')}
+          </Button>
         </div>
       )}
     </Dialog>

@@ -40,8 +40,8 @@ images:
   - src: /shots/chat/architecture.svg
     width: 1600
     height: 900
-    alt: "Diagram: two browsers linked by an encrypted WebRTC data channel, with a Go API for signaling and mailbox, PostgreSQL, coturn and Cloudflare Workers"
-    altRu: "Схема: два браузера, связанные зашифрованным каналом WebRTC, Go API для сигналинга и почтового ящика, PostgreSQL, coturn и Cloudflare Workers"
+    alt: 'Diagram: two browsers linked by an encrypted WebRTC data channel, with a Go API for signaling and mailbox, PostgreSQL, coturn and Cloudflare Workers'
+    altRu: 'Схема: два браузера, связанные зашифрованным каналом WebRTC, Go API для сигналинга и почтового ящика, PostgreSQL, coturn и Cloudflare Workers'
     caption: Architecture
     captionRu: Архитектура
     source: diagram drawn from docs/ARCHITECTURE.md

@@ -56,22 +56,25 @@ export async function createI18n(extra: NamespaceBundle = {}) {
     resources.ru![ns] = typed.ru ?? {}
   }
   if (!i18n.isInitialized) {
-    await i18n.use(lazyCommon).use(initReactI18next).init({
-      resources,
-      // bundled app namespaces + lazily loaded `common`; changeLanguage() fetches the other language first
-      partialBundledLanguages: true,
-      lng: detectLanguage(),
-      // en and ru carry the same keys (keys.test.ts), so a Russian visitor never needs the English chunk
-      fallbackLng: false,
-      supportedLngs: LANGS,
-      load: 'currentOnly',
-      ns: ['common', ...Object.keys(extra)],
-      defaultNS: 'common',
-      // ICU-style single-brace placeholders ("{count} online") without shipping an ICU parser:
-      // the strings only use plain substitution, never plural/select/number formats
-      interpolation: { escapeValue: false, prefix: '{', suffix: '}' },
-      returnNull: false,
-    })
+    await i18n
+      .use(lazyCommon)
+      .use(initReactI18next)
+      .init({
+        resources,
+        // bundled app namespaces + lazily loaded `common`; changeLanguage() fetches the other language first
+        partialBundledLanguages: true,
+        lng: detectLanguage(),
+        // en and ru carry the same keys (keys.test.ts), so a Russian visitor never needs the English chunk
+        fallbackLng: false,
+        supportedLngs: LANGS,
+        load: 'currentOnly',
+        ns: ['common', ...Object.keys(extra)],
+        defaultNS: 'common',
+        // ICU-style single-brace placeholders ("{count} online") without shipping an ICU parser:
+        // the strings only use plain substitution, never plural/select/number formats
+        interpolation: { escapeValue: false, prefix: '{', suffix: '}' },
+        returnNull: false,
+      })
     apply(i18n.language)
     i18n.on('languageChanged', apply)
     // Follow a language picked in another ma.cyou app when this tab comes back.

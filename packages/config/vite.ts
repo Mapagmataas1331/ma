@@ -231,9 +231,7 @@ export function renderHead(template: string, origin: string, page: SeoPage): str
   html = setMeta(html, 'name', 'twitter:image:alt', page.imageAlt)
   if (page.noindex) html = setMeta(html, 'name', 'robots', 'noindex')
   const canonical = `<link rel="canonical" href="${escapeAttr(url)}" />`
-  html = /<link\s+rel="canonical"[^>]*>/.test(html)
-    ? html.replace(/<link\s+rel="canonical"[^>]*>/, () => canonical)
-    : html.replace('</head>', () => `  ${canonical}\n  </head>`)
+  html = /<link\s+rel="canonical"[^>]*>/.test(html) ? html.replace(/<link\s+rel="canonical"[^>]*>/, () => canonical) : html.replace('</head>', () => `  ${canonical}\n  </head>`)
   for (const data of page.jsonLd ?? []) {
     html = html.replace('</head>', () => `  <script type="application/ld+json">${safeJson(data)}</script>\n  </head>`)
   }

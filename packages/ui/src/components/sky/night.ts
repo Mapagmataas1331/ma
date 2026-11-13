@@ -1,15 +1,4 @@
-import {
-  TAU,
-  applyGrain,
-  freeCanvas,
-  grainTile,
-  makeLayer,
-  rand,
-  ring,
-  rng,
-  type Ctx,
-  type SkyScene,
-} from './kit'
+import { TAU, applyGrain, freeCanvas, grainTile, makeLayer, rand, ring, rng, type Ctx, type SkyScene } from './kit'
 
 /**
  * Night sky toolkit: navy base · faint nebula glows · drifting, twinkling stars · an optional
@@ -81,13 +70,7 @@ type Meteor = {
   dur: number
 }
 
-const TINTS = [
-  'rgb(255,255,255)',
-  'rgb(232,238,255)',
-  'rgb(214,224,255)',
-  'rgb(196,212,255)',
-  'rgb(255,246,236)',
-]
+const TINTS = ['rgb(255,255,255)', 'rgb(232,238,255)', 'rgb(214,224,255)', 'rgb(196,212,255)', 'rgb(255,246,236)']
 const DIR = [-Math.cos(0.22), -Math.sin(0.22)] as const // drift left, slightly up
 const LAYERS: StarLayer[] = [
   { density: 1.1e-4, size: [0.4, 0.85], alpha: [0.28, 0.6], speed: 1.6 },
@@ -138,21 +121,18 @@ function limbSpan(P: Planet, W: number, H: number) {
   const addX = (y: number) => {
     const d = P.R * P.R - (P.cy - y) ** 2
     if (d < 0) return
-    for (const x of [P.cx - Math.sqrt(d), P.cx + Math.sqrt(d)])
-      if (x >= -1 && x <= W + 1) pts.push([x, y])
+    for (const x of [P.cx - Math.sqrt(d), P.cx + Math.sqrt(d)]) if (x >= -1 && x <= W + 1) pts.push([x, y])
   }
   const addY = (x: number) => {
     const d = P.R * P.R - (P.cx - x) ** 2
     if (d < 0) return
-    for (const y of [P.cy - Math.sqrt(d), P.cy + Math.sqrt(d)])
-      if (y >= -1 && y <= H + 1) pts.push([x, y])
+    for (const y of [P.cy - Math.sqrt(d), P.cy + Math.sqrt(d)]) if (y >= -1 && y <= H + 1) pts.push([x, y])
   }
   addX(H)
   addX(0)
   addY(0)
   addY(W)
-  if (pts.length < 2)
-    return { from: [0, H] as [number, number], to: [W, H] as [number, number], top: H }
+  if (pts.length < 2) return { from: [0, H] as [number, number], to: [W, H] as [number, number], top: H }
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1])
   const from = pts[0]
   const to = pts[pts.length - 1]
@@ -234,8 +214,7 @@ export function createNightScene(cfg: NightConfig): SkyScene {
   // three twinkle temperaments: most stars breathe, a few scintillate quickly, some barely move
   const makeStar = (L: StarLayer): Star => {
     const k = Math.random()
-    const [w, d] =
-      k < 0.08 ? [rand(1.6, 3.2), rand(0.45, 0.7)] : k < 0.35 ? [rand(0.06, 0.2), rand(0.05, 0.15)] : [rand(0.25, 0.9), rand(0.15, 0.45)]
+    const [w, d] = k < 0.08 ? [rand(1.6, 3.2), rand(0.45, 0.7)] : k < 0.35 ? [rand(0.06, 0.2), rand(0.05, 0.15)] : [rand(0.25, 0.9), rand(0.15, 0.45)]
     return {
       x: Math.random() * W,
       y: Math.random() * H,
@@ -279,11 +258,7 @@ export function createNightScene(cfg: NightConfig): SkyScene {
     const mw = mask.width
     const mh = mask.height
     nctx.globalCompositeOperation = 'destination-in'
-    nctx.drawImage(
-      mask,
-      -(mw - w) / 2 + Math.cos(ph) * (mw - w) * 0.3,
-      -(mh - h) / 2 + Math.sin(ph) * (mh - h) * 0.3,
-    )
+    nctx.drawImage(mask, -(mw - w) / 2 + Math.cos(ph) * (mw - w) * 0.3, -(mh - h) / 2 + Math.sin(ph) * (mh - h) * 0.3)
     nctx.drawImage(nebMask, 0, 0)
     nctx.globalCompositeOperation = 'source-over'
   }
@@ -291,9 +266,7 @@ export function createNightScene(cfg: NightConfig): SkyScene {
   function syncStars() {
     const area = W * H
     if (starsW !== W || stars.length !== layers.length) {
-      stars = layers.map((L) =>
-        Array.from({ length: Math.round(area * L.density) }, () => makeStar(L)),
-      )
+      stars = layers.map((L) => Array.from({ length: Math.round(area * L.density) }, () => makeStar(L)))
       starsW = W
       return
     }
@@ -432,14 +405,7 @@ export function createNightScene(cfg: NightConfig): SkyScene {
       g.fillStyle = sky
       g.fillRect(0, 0, W, H)
       if (cfg.lift > 0) {
-        const lift = g.createRadialGradient(
-          W * 0.5,
-          H * 0.42,
-          0,
-          W * 0.5,
-          H * 0.42,
-          Math.hypot(W, H) * 0.55,
-        )
+        const lift = g.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, Math.hypot(W, H) * 0.55)
         lift.addColorStop(0, `rgba(22,29,48,${cfg.lift})`)
         lift.addColorStop(1, 'rgba(22,29,48,0)')
         g.fillStyle = lift
@@ -521,10 +487,7 @@ export function createNightScene(cfg: NightConfig): SkyScene {
 
       // ── nebula buffer (1/8 res) + its static keep-out mask ──
       if (cfg.blobs.length) {
-        ;[neb, nctx] = makeLayer(
-          Math.max(2, Math.round(W * NEB_SCALE)),
-          Math.max(2, Math.round(H * NEB_SCALE)),
-        )
+        ;[neb, nctx] = makeLayer(Math.max(2, Math.round(W * NEB_SCALE)), Math.max(2, Math.round(H * NEB_SCALE)))
         mask = makeNoiseMask(Math.round(neb.width * 1.25), Math.round(neb.height * 1.25))
         const s = NEB_SCALE
         const [mc, mg] = makeLayer(neb.width, neb.height)

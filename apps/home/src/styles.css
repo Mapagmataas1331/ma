@@ -39,11 +39,7 @@
 
 /* the TLD fades from muted ink into the accent, like light catching the edge */
 .home-wordmark-tld {
-  background: linear-gradient(
-    100deg,
-    var(--fg-muted) 10%,
-    color-mix(in oklch, var(--accent) 70%, var(--fg-muted)) 95%
-  );
+  background: linear-gradient(100deg, var(--fg-muted) 10%, color-mix(in oklch, var(--accent) 70%, var(--fg-muted)) 95%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -150,12 +146,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 1px;
-  background: linear-gradient(
-    to right,
-    color-mix(in oklch, var(--line) 100%, transparent),
-    color-mix(in oklch, var(--line) 100%, transparent) 60%,
-    transparent
-  );
+  background: linear-gradient(to right, color-mix(in oklch, var(--line) 100%, transparent), color-mix(in oklch, var(--line) 100%, transparent) 60%, transparent);
 }
 
 .home-social-link {

@@ -17,7 +17,9 @@ export function GalleryPage() {
       </Card>
       <Input placeholder="Name" aria-label="Name" />
       <Progress value={40} label="Progress" />
-      <MessageBubble time="12:04" status="delivered">A short message on a floating surface.</MessageBubble>
+      <MessageBubble time="12:04" status="delivered">
+        A short message on a floating surface.
+      </MessageBubble>
       <EmptyState title="Nothing here" body="Empty states stay quiet." />
     </div>
   )

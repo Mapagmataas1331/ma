@@ -94,12 +94,7 @@ export function DetailPage() {
               const LinkIcon = linkIcon[link.kind]
               return (
                 <li key={link.href} className="min-w-0">
-                  <a
-                    href={link.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`project-link ma-focusable ${i === 0 ? 'project-link--primary' : ''}`}
-                  >
+                  <a href={link.href} target="_blank" rel="noreferrer" className={`project-link ma-focusable ${i === 0 ? 'project-link--primary' : ''}`}>
                     <LinkIcon className="size-4 shrink-0" />
                     <span className="truncate">{ru && link.labelRu ? link.labelRu : link.label}</span>
                   </a>

@@ -6,11 +6,7 @@ import { cn } from '../lib/cn'
 // entry chunk. primitives.tsx and the package index re-export them unchanged.
 
 export function Surface({ className, children, strong }: { className?: string; children: ReactNode; strong?: boolean }) {
-  return (
-    <div className={cn('ma-surface rounded-lg border border-line bg-surface-1 shadow-float', strong && 'ma-surface--strong', className)}>
-      {children}
-    </div>
-  )
+  return <div className={cn('ma-surface rounded-lg border border-line bg-surface-1 shadow-float', strong && 'ma-surface--strong', className)}>{children}</div>
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
