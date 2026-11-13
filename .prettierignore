@@ -4,3 +4,8 @@ pnpm-lock.yaml
 coverage
 services/api/migrations
 playwright-report
+
+# The inline pre-paint script in each app's index.html is pinned by a sha256 in that app's
+# public/_headers CSP. Prettier would reformat the script body and silently break the hash,
+# so the browser would stop running it. packages/config/inline-script-csp.test.ts guards the hash.
+apps/*/index.html

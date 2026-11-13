@@ -119,9 +119,6 @@ importers:
       react-router:
         specifier: ^7.6.2
         version: 7.18.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      zod:
-        specifier: ^3.25.51
-        version: 3.25.76
       zustand:
         specifier: ^5.0.5
         version: 5.0.15(@types/react@19.3.0)(react@19.3.0)
