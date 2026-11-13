@@ -424,14 +424,21 @@ export async function readBlob(id: string, mime = 'application/octet-stream'): P
   return decryptBlob(stored.cipher, stored.meta, mime)
 }
 
-export async function readBytes(id: string) {
-  const blob = await readBlob(id)
-  return blob ? new Uint8Array(await blob.arrayBuffer()) : undefined
-}
-
-export async function hasStored(id: string) {
-  return Boolean(await activeDatabase().files.get(id))
-}
+/*
+ * Unused — nothing imports these. The live path reads files through readBlob and checks what the
+ * device holds through storedIds. Kept rather than deleted because "do we still have this file?"
+ * and "give me the bytes" are the two questions the availability probe asks, and these answer
+ * them without a Blob.
+ * Before deleting: confirm the availability probe still uses storedIds and readBlob.
+ */
+// export async function readBytes(id: string) {
+//   const blob = await readBlob(id)
+//   return blob ? new Uint8Array(await blob.arrayBuffer()) : undefined
+// }
+//
+// export async function hasStored(id: string) {
+//   return Boolean(await activeDatabase().files.get(id))
+// }
 
 /** Ids of every file this device keeps for the active account. */
 export async function storedIds() {

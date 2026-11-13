@@ -30,24 +30,23 @@ export function randomBytes(n: number) {
 }
 
 export function deriveKek(password: string, kdf: KdfParams) {
-  return sodium.crypto_pwhash(
-    32,
-    password,
-    unb64(kdf.salt),
-    kdf.ops,
-    kdf.mem,
-    sodium.crypto_pwhash_ALG_ARGON2ID13,
-  )
+  return sodium.crypto_pwhash(32, password, unb64(kdf.salt), kdf.ops, kdf.mem, sodium.crypto_pwhash_ALG_ARGON2ID13)
 }
 
-export function moderateKdf(): KdfParams {
-  return {
-    alg: 'argon2id',
-    mem: sodium.crypto_pwhash_MEMLIMIT_MODERATE,
-    ops: sodium.crypto_pwhash_OPSLIMIT_MODERATE,
-    salt: b64(randomBytes(16)),
-  }
-}
+/*
+ * Unused — the vault derives its key with the interactive KDF (interactiveKdf). Kept rather than
+ * deleted because "moderate" is the right cost for a background unlock, and a second profile may
+ * want it for a long-lived key.
+ * Before deleting: check that no vault slot is planned to unlock in the background.
+ */
+// export function moderateKdf(): KdfParams {
+//   return {
+//     alg: 'argon2id',
+//     mem: sodium.crypto_pwhash_MEMLIMIT_MODERATE,
+//     ops: sodium.crypto_pwhash_OPSLIMIT_MODERATE,
+//     salt: b64(randomBytes(16)),
+//   }
+// }
 
 export function interactiveKdf(): KdfParams {
   return {
@@ -69,7 +68,12 @@ function aeadDecrypt(key: Uint8Array, nonce: string, ciphertext: string, aad?: U
   return opened
 }
 
-export function wrapDek(kek: Uint8Array, dek: Uint8Array, kind: 'password' | 'recovery', kdf: KdfParams): Extract<WrappedSlot, { kind: 'password' }> | Extract<WrappedSlot, { kind: 'recovery' }> {
+export function wrapDek(
+  kek: Uint8Array,
+  dek: Uint8Array,
+  kind: 'password' | 'recovery',
+  kdf: KdfParams,
+): Extract<WrappedSlot, { kind: 'password' }> | Extract<WrappedSlot, { kind: 'recovery' }> {
   const wrapped = aeadEncrypt(kek, dek)
   return { kind, wrapped_dek: wrapped.ciphertext, nonce: wrapped.nonce, kdf }
 }

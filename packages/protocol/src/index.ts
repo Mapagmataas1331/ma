@@ -6,24 +6,32 @@ export const apiErrorSchema = z.object({
   details: z.unknown().optional(),
 })
 
-export type ApiErrorBody = z.infer<typeof apiErrorSchema>
-
-export const userSchema = z.object({
-  id: z.string().uuid(),
-  username: z.string(),
-  display_name: z.string(),
-  email: z.string().nullable().optional(),
-  totp_enabled: z.boolean().optional(),
-})
-
-export const deviceSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string(),
-  platform: z.string(),
-  trust_state: z.enum(['pending', 'trusted', 'revoked']),
-  last_seen_at: z.string().nullable().optional(),
-  current: z.boolean().optional(),
-})
+/*
+ * Unused — nothing imports these. The account and device shapes live here so the API contract has
+ * one definition, but the chat app reads those fields from typed responses instead of parsing
+ * them. Kept rather than deleted because the server already returns exactly these fields, and
+ * validating them at the boundary is the safer default.
+ * Before deleting: confirm the server's user and device payloads have not grown a field that
+ * nothing parses.
+ */
+// export type ApiErrorBody = z.infer<typeof apiErrorSchema>
+//
+// export const userSchema = z.object({
+//   id: z.string().uuid(),
+//   username: z.string(),
+//   display_name: z.string(),
+//   email: z.string().nullable().optional(),
+//   totp_enabled: z.boolean().optional(),
+// })
+//
+// export const deviceSchema = z.object({
+//   id: z.string().uuid(),
+//   name: z.string(),
+//   platform: z.string(),
+//   trust_state: z.enum(['pending', 'trusted', 'revoked']),
+//   last_seen_at: z.string().nullable().optional(),
+//   current: z.boolean().optional(),
+// })
 
 export const signalFrameSchema = z.object({
   v: z.literal(1),
@@ -70,9 +78,25 @@ export const plaintextMessageSchema = z.object({
   sender_id: z.string().optional(),
 })
 
-export type PlaintextMessage = z.infer<typeof plaintextMessageSchema>
+/*
+ * Unused — the chat app parses incoming plaintext with plaintextMessageSchema and infers the
+ * type from it. Kept rather than deleted because the inferred type is what most callers will
+ * want, and re-declaring it elsewhere would drift.
+ * Before deleting: check that no caller re-declares the same shape.
+ */
+// export type PlaintextMessage = z.infer<typeof plaintextMessageSchema>
 
-export { canonicalDisplayName, canonicalUsername, deviceNameError, displayNameError, graphemeLength, groupNameError, passwordError, usernameError, vaultPasswordError } from './limits'
+export {
+  canonicalDisplayName,
+  canonicalUsername,
+  deviceNameError,
+  displayNameError,
+  graphemeLength,
+  groupNameError,
+  passwordError,
+  usernameError,
+  vaultPasswordError,
+} from './limits'
 
 /**
  * Fallback mailbox limits, used until `/v1/capabilities` answers. The server is the source of truth.
@@ -81,7 +105,14 @@ export { canonicalDisplayName, canonicalUsername, deviceNameError, displayNameEr
  */
 export const MAILBOX_MAX_FILE_BYTES = 5 * 1024 * 1024 * 1024
 export const MAILBOX_USER_QUOTA_BYTES = MAILBOX_MAX_FILE_BYTES
-export const MAILBOX_MAX_MESSAGE_BYTES = 65_536
+
+/*
+ * Unused — the API is the source of truth for this one (/v1/capabilities), and the Go side
+ * defaults it to the same 64 KiB. Kept rather than deleted because a client that cannot reach
+ * /v1/capabilities still needs a limit to enforce before the server answers.
+ * Before deleting: confirm every client-side message size check reads a value from the server.
+ */
+// export const MAILBOX_MAX_MESSAGE_BYTES = 65_536
 
 export function newFrame(t: string, p: Record<string, unknown> = {}, to?: SignalFrame['to']): SignalFrame {
   return { v: 1, t, id: crypto.randomUUID(), to, p }

@@ -6,9 +6,15 @@ import { isUnlocked, openRow, sealRow } from './vault'
 
 const done = new Set(['delivered', 'read', 'cancelled', 'expired', 'sent', 'stored'])
 
-export async function saveOutbox(row: OutboxPlain) {
-  await sealRow('outbox', row.id, 'outbox', row)
-}
+/*
+ * Unused — the outbox rows are written straight through sealRow at their call sites, so nothing
+ * imports this wrapper. Kept rather than deleted because "queue a message" is the natural place
+ * to add one more rule (size check, ordering), and this is where it would go.
+ * Before deleting: check that every outbox write still goes through sealRow('outbox', ...).
+ */
+// export async function saveOutbox(row: OutboxPlain) {
+//   await sealRow('outbox', row.id, 'outbox', row)
+// }
 
 export async function replayOutbox(): Promise<{ id: string; route: 'direct' | 'server' }[]> {
   if (!isUnlocked()) return []

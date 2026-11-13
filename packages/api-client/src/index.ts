@@ -55,19 +55,34 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     try {
       data = JSON.parse(text)
     } catch {
-      throw new ApiError(res.status, res.ok ? 'bad_response' : statusCode(res.status), res.ok ? 'The server sent a response that was not JSON.' : statusMessage(res.status, res.statusText, text))
+      throw new ApiError(
+        res.status,
+        res.ok ? 'bad_response' : statusCode(res.status),
+        res.ok ? 'The server sent a response that was not JSON.' : statusMessage(res.status, res.statusText, text),
+      )
     }
   }
   if (!res.ok) {
     const parsed = apiErrorSchema.safeParse(data)
-    throw new ApiError(res.status, parsed.success ? parsed.data.code : statusCode(res.status), parsed.success ? parsed.data.message || statusMessage(res.status, res.statusText) : statusMessage(res.status, res.statusText), parsed.success ? parsed.data.details : undefined)
+    throw new ApiError(
+      res.status,
+      parsed.success ? parsed.data.code : statusCode(res.status),
+      parsed.success ? parsed.data.message || statusMessage(res.status, res.statusText) : statusMessage(res.status, res.statusText),
+      parsed.success ? parsed.data.details : undefined,
+    )
   }
   return data as T
 }
 
-export async function apiBlob(path: string): Promise<Blob> {
-  return apiBlobProgress(path)
-}
+/*
+ * Unused — the chat app downloads through apiBlobProgress so it can show progress and cancel.
+ * Kept rather than deleted because a plain fetch helper is the obvious thing for a new caller to
+ * reach for, and the two-error-shape differences (json vs text) are easy to get wrong.
+ * Before deleting: check that every download in the app still reports progress.
+ */
+// export async function apiBlob(path: string): Promise<Blob> {
+//   return apiBlobProgress(path)
+// }
 
 function readApiError(status: number, text: string, statusText: string): ApiError {
   let data: unknown = null
@@ -79,7 +94,12 @@ function readApiError(status: number, text: string, statusText: string): ApiErro
     }
   }
   const parsed = apiErrorSchema.safeParse(data)
-  return new ApiError(status, parsed.success ? parsed.data.code : statusCode(status), parsed.success ? parsed.data.message || statusMessage(status, statusText) : statusMessage(status, statusText, text), parsed.success ? parsed.data.details : undefined)
+  return new ApiError(
+    status,
+    parsed.success ? parsed.data.code : statusCode(status),
+    parsed.success ? parsed.data.message || statusMessage(status, statusText) : statusMessage(status, statusText, text),
+    parsed.success ? parsed.data.details : undefined,
+  )
 }
 
 export type TransferOptions = {
@@ -106,19 +126,29 @@ function stallWatch(xhr: XMLHttpRequest, stallMs: number) {
     },
   }
   if (stallMs > 0) {
-    timer = setInterval(() => {
-      if (Date.now() - last < stallMs * factor) return
-      state.stalled = true
-      state.stop()
-      xhr.abort()
-    }, Math.min(5000, stallMs))
+    timer = setInterval(
+      () => {
+        if (Date.now() - last < stallMs * factor) return
+        state.stalled = true
+        state.stop()
+        xhr.abort()
+      },
+      Math.min(5000, stallMs),
+    )
   }
   return state
 }
 
 const stallError = () => new ApiError(0, 'timeout', 'timeout')
 
-export function apiUpload<T>(path: string, body: FormData, onProgress?: (loaded: number, total: number) => void, signal?: AbortSignal, expectedTotal = 0, options: TransferOptions = {}): Promise<T> {
+export function apiUpload<T>(
+  path: string,
+  body: FormData,
+  onProgress?: (loaded: number, total: number) => void,
+  signal?: AbortSignal,
+  expectedTotal = 0,
+  options: TransferOptions = {},
+): Promise<T> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(new DOMException('aborted', 'AbortError'))
@@ -159,7 +189,7 @@ export function apiUpload<T>(path: string, body: FormData, onProgress?: (loaded:
           reject(readApiError(xhr.status, xhr.responseText, xhr.statusText))
           return
         }
-        resolve(xhr.responseText ? JSON.parse(xhr.responseText) as T : undefined as T)
+        resolve(xhr.responseText ? (JSON.parse(xhr.responseText) as T) : (undefined as T))
       } catch (err) {
         reject(err)
       }
@@ -207,7 +237,10 @@ export function apiBlobProgress(path: string, onProgress?: (loaded: number, tota
           reject(readApiError(xhr.status, '', xhr.statusText))
           return
         }
-        void blob.text().then((text) => reject(readApiError(xhr.status, text, xhr.statusText))).catch((err) => reject(err))
+        void blob
+          .text()
+          .then((text) => reject(readApiError(xhr.status, text, xhr.statusText)))
+          .catch((err) => reject(err))
         return
       }
       resolve(xhr.response as Blob)
@@ -237,10 +270,12 @@ export type PublicProfile = {
 }
 
 export const authApi = {
-  register: (body: { invite_code: string; username: string; password: string; display_name: string }) =>
-    api('/v1/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  register: (body: { invite_code: string; username: string; password: string; display_name: string }) => api('/v1/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: { username: string; password: string; device: { name: string; platform: string; pk_ed25519: string; pk_x25519: string } }) =>
-    api<{ status: string; challenge_id?: string; user?: { id: string; username: string; display_name: string }; device?: { id: string; trust_state: string } }>('/v1/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+    api<{ status: string; challenge_id?: string; user?: { id: string; username: string; display_name: string }; device?: { id: string; trust_state: string } }>('/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   login2fa: (body: { challenge_id: string; code: string }) => api('/v1/auth/login/2fa', { method: 'POST', body: JSON.stringify(body) }),
   logout: () => api('/v1/auth/logout', { method: 'POST' }),
   /** Soft probe: always 200. Use on cold load so logged-out visitors never see a 401. */
@@ -256,8 +291,7 @@ export const authApi = {
       trust_state?: string
     }>('/v1/auth/session'),
   me: () => api<{ id: string; username: string; display_name: string; email?: string | null; totp_enabled?: boolean; device_id?: string; trust_state?: string }>('/v1/users/me'),
-  patchMe: (body: { display_name?: string; username?: string }) =>
-    api<{ username: string; display_name: string }>('/v1/users/me', { method: 'PATCH', body: JSON.stringify(body) }),
+  patchMe: (body: { display_name?: string; username?: string }) => api<{ username: string; display_name: string }>('/v1/users/me', { method: 'PATCH', body: JSON.stringify(body) }),
   account: () =>
     api<{
       id: string

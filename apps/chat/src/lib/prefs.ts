@@ -36,6 +36,12 @@ export function dismissTransfer(userId: string) {
   localStorage.setItem(accountKey(userId, 'transfer.dismissed'), '1')
 }
 
-export function clearTransferDismissal(userId: string) {
-  localStorage.removeItem(accountKey(userId, 'transfer.dismissed'))
-}
+/*
+ * Unused — the transfer prompt is dismissed for good today, and nothing ever clears that flag.
+ * Kept rather than deleted because "ask again" is a real product decision (a new device may want
+ * to re-run the transfer), and this is the function that would do it.
+ * Before deleting: decide whether the prompt should be resettable per account.
+ */
+// export function clearTransferDismissal(userId: string) {
+//   localStorage.removeItem(accountKey(userId, 'transfer.dismissed'))
+// }

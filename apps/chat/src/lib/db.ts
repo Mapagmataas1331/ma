@@ -124,10 +124,16 @@ export function accountKey(userId: string, name: string) {
   return `ma.chat.${userId}.${name}`
 }
 
-export async function deleteUserLocalData(userId: string) {
-  if (!userId) return
-  if (currentUser === userId) await closeAccount()
-  await Dexie.delete(accountDatabaseName(userId))
-  const next = knownAccounts().filter((id) => id !== userId)
-  localStorage.setItem(REGISTRY, JSON.stringify(next))
-}
+/*
+ * Unused — the live path removes an account through "clear all local data" (wipe.ts), which drops
+ * every database and the registry entry at once. Kept rather than deleted because removing one
+ * account without touching the others is a separate action that does not exist yet.
+ * Before deleting: check that no account-removal flow is expected to keep the other accounts.
+ */
+// export async function deleteUserLocalData(userId: string) {
+//   if (!userId) return
+//   if (currentUser === userId) await closeAccount()
+//   await Dexie.delete(accountDatabaseName(userId))
+//   const next = knownAccounts().filter((id) => id !== userId)
+//   localStorage.setItem(REGISTRY, JSON.stringify(next))
+// }

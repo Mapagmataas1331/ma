@@ -14,7 +14,7 @@ import * as TabsPrimitive from '@radix-ui/react-tabs'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { Command } from 'cmdk'
 import { Check, ChevronDown, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Toaster as Sonner, toast } from 'sonner'
 import { cn } from '../lib/cn'
@@ -39,10 +39,7 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
-      className={cn(
-        'min-h-24 w-full min-w-0 resize-y rounded-md border border-line bg-surface-1 px-3 py-2 text-base text-fg outline-none focus:ring-2 focus:ring-ring',
-        className,
-      )}
+      className={cn('min-h-24 w-full min-w-0 resize-y rounded-md border border-line bg-surface-1 px-3 py-2 text-base text-fg outline-none focus:ring-2 focus:ring-ring', className)}
       {...props}
     />
   )
@@ -51,12 +48,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 export const Label = LabelPrimitive.Root
 
 export function Separator({ className, orientation = 'horizontal' }: { className?: string; orientation?: 'horizontal' | 'vertical' }) {
-  return (
-    <SeparatorPrimitive.Root
-      orientation={orientation}
-      className={cn(orientation === 'horizontal' ? 'h-px w-full' : 'h-full w-px', 'bg-line', className)}
-    />
-  )
+  return <SeparatorPrimitive.Root orientation={orientation} className={cn(orientation === 'horizontal' ? 'h-px w-full' : 'h-full w-px', 'bg-line', className)} />
 }
 
 export function Avatar({ name, src, className }: { name: string; src?: string; className?: string }) {
@@ -66,7 +58,9 @@ export function Avatar({ name, src, className }: { name: string; src?: string; c
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('')
   return (
-    <AvatarPrimitive.Root className={cn('inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/15 text-sm font-semibold text-accent', className)}>
+    <AvatarPrimitive.Root
+      className={cn('inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent/15 text-sm font-semibold text-accent', className)}
+    >
       {src ? <AvatarPrimitive.Image src={src} alt="" className="size-full object-cover" /> : null}
       <AvatarPrimitive.Fallback>{initials || '?'}</AvatarPrimitive.Fallback>
     </AvatarPrimitive.Root>
@@ -145,12 +139,26 @@ export function ScrollArea({ className, children }: { className?: string; childr
   )
 }
 
-export function Tabs({ value, onValueChange, tabs, children }: { value: string; onValueChange: (v: string) => void; tabs: { value: string; label: string }[]; children: ReactNode }) {
+export function Tabs({
+  value,
+  onValueChange,
+  tabs,
+  children,
+}: {
+  value: string
+  onValueChange: (v: string) => void
+  tabs: { value: string; label: string }[]
+  children: ReactNode
+}) {
   return (
     <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
       <TabsPrimitive.List className="mb-4 inline-flex gap-1 rounded-md bg-surface-2 p-1">
         {tabs.map((tab) => (
-          <TabsPrimitive.Trigger key={tab.value} value={tab.value} className="rounded-sm px-3 py-1.5 text-sm text-muted data-[state=active]:bg-surface-1 data-[state=active]:text-fg data-[state=active]:shadow-float">
+          <TabsPrimitive.Trigger
+            key={tab.value}
+            value={tab.value}
+            className="rounded-sm px-3 py-1.5 text-sm text-muted data-[state=active]:bg-surface-1 data-[state=active]:text-fg data-[state=active]:shadow-float"
+          >
             {tab.label}
           </TabsPrimitive.Trigger>
         ))}
@@ -164,7 +172,19 @@ export function TabPanel({ value, children }: { value: string; children: ReactNo
   return <TabsPrimitive.Content value={value}>{children}</TabsPrimitive.Content>
 }
 
-export function Dialog({ open, onOpenChange, title, description, children }: { open: boolean; onOpenChange: (v: boolean) => void; title: string; description?: string; children: ReactNode }) {
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  title: string
+  description?: string
+  children: ReactNode
+}) {
   const { t } = useTranslation('common')
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -187,7 +207,17 @@ export function Dialog({ open, onOpenChange, title, description, children }: { o
   )
 }
 
-export function HoldMenu({ label, items, children, className }: { label: string; items: { id: string; label: string; onSelect: () => void }[]; children: ReactNode; className?: string }) {
+export function HoldMenu({
+  label,
+  items,
+  children,
+  className,
+}: {
+  label: string
+  items: { id: string; label: string; onSelect: () => void }[]
+  children: ReactNode
+  className?: string
+}) {
   const [open, setOpen] = useState(false)
   const timer = useRef(0)
   const suppress = useRef(false)
@@ -285,7 +315,10 @@ export function Dropdown({ trigger, children, open, onOpenChange }: { trigger: R
 
 export function DropdownItem({ children, onSelect, className }: { children: ReactNode; onSelect?: () => void; className?: string }) {
   return (
-    <DropdownMenuPrimitive.Item onSelect={onSelect} className={cn('cursor-pointer rounded-sm px-2 py-1.5 text-sm outline-none transition data-[highlighted]:bg-surface-2', className)}>
+    <DropdownMenuPrimitive.Item
+      onSelect={onSelect}
+      className={cn('cursor-pointer rounded-sm px-2 py-1.5 text-sm outline-none transition data-[highlighted]:bg-surface-2', className)}
+    >
       {children}
     </DropdownMenuPrimitive.Item>
   )
@@ -326,7 +359,11 @@ export function ContextMenu({ trigger, items }: { trigger: ReactNode; items: { l
       <ContextMenuPrimitive.Portal>
         <ContextMenuPrimitive.Content className="z-50 min-w-40 rounded-md border border-line bg-surface-1 p-1 shadow-float">
           {items.map((item) => (
-            <ContextMenuPrimitive.Item key={item.label} onSelect={item.onSelect} className="cursor-pointer rounded-sm px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-surface-2">
+            <ContextMenuPrimitive.Item
+              key={item.label}
+              onSelect={item.onSelect}
+              className="cursor-pointer rounded-sm px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-surface-2"
+            >
               {item.label}
             </ContextMenuPrimitive.Item>
           ))}
@@ -337,7 +374,40 @@ export function ContextMenu({ trigger, items }: { trigger: ReactNode; items: { l
 }
 
 type CommandItem = { id: string; label: string; hint?: string; onSelect: () => void }
-const CommandCtx = createContext<{ open: boolean; setOpen: (v: boolean) => void; items: CommandItem[] } | null>(null)
+
+/*
+ * Unused — the live ⌘K palette is AppShell (shell.tsx), which owns the key handler and renders
+ * CommandDialog directly. This was the first attempt: a provider plus a hook, so an app could
+ * wrap itself and get the palette for free. Kept rather than deleted because it is a reasonable
+ * API for a package consumer, and CommandDialog is exported for exactly that reason.
+ * Before deleting: confirm no app outside this repo wants a self-contained command palette.
+ * Restoring it also needs `createContext` added back to the react import above.
+ */
+// const CommandCtx = createContext<{ open: boolean; setOpen: (v: boolean) => void; items: CommandItem[] } | null>(null)
+//
+// export function CommandProvider({ items, children }: { items: CommandItem[]; children: ReactNode }) {
+//   const [open, setOpen] = useState(false)
+//   useEffect(() => {
+//     const onKey = (e: KeyboardEvent) => {
+//       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+//         e.preventDefault()
+//         setOpen((v) => !v)
+//       }
+//     }
+//     window.addEventListener('keydown', onKey)
+//     return () => window.removeEventListener('keydown', onKey)
+//   }, [])
+//   return (
+//     <CommandCtx.Provider value={{ open, setOpen, items }}>
+//       {children}
+//       <CommandDialog items={items} open={open} onOpenChange={setOpen} />
+//     </CommandCtx.Provider>
+//   )
+// }
+//
+// export function useCommand() {
+//   return useContext(CommandCtx)
+// }
 
 /** The ⌘K palette on its own, so AppShell can load it only when it is first opened. */
 export function CommandDialog({ items, open, onOpenChange }: { items: CommandItem[]; open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -368,31 +438,17 @@ export function CommandDialog({ items, open, onOpenChange }: { items: CommandIte
   )
 }
 
-export function CommandProvider({ items, children }: { items: CommandItem[]; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setOpen((v) => !v)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-  return (
-    <CommandCtx.Provider value={{ open, setOpen, items }}>
-      {children}
-      <CommandDialog items={items} open={open} onOpenChange={setOpen} />
-    </CommandCtx.Provider>
-  )
-}
-
-export function useCommand() {
-  return useContext(CommandCtx)
-}
-
-export function Select({ value, onValueChange, options, label }: { value: string; onValueChange: (v: string) => void; options: { value: string; label: string }[]; label: string }) {
+export function Select({
+  value,
+  onValueChange,
+  options,
+  label,
+}: {
+  value: string
+  onValueChange: (v: string) => void
+  options: { value: string; label: string }[]
+  label: string
+}) {
   const current = options.find((o) => o.value === value)
   return (
     <Dropdown
@@ -456,7 +512,23 @@ export function SettingsRow({ label, hint, children }: { label: string; hint?: s
   )
 }
 
-export function Lightbox({ src, alt, caption, onClose, fileName, kind = 'image', onDownload }: { src: string; alt: string; caption?: string; onClose: () => void; fileName?: string; kind?: 'image' | 'video'; onDownload?: () => void }) {
+export function Lightbox({
+  src,
+  alt,
+  caption,
+  onClose,
+  fileName,
+  kind = 'image',
+  onDownload,
+}: {
+  src: string
+  alt: string
+  caption?: string
+  onClose: () => void
+  fileName?: string
+  kind?: 'image' | 'video'
+  onDownload?: () => void
+}) {
   const { t } = useTranslation('common')
   const shared = useRef<File | null>(null)
   useEffect(() => {
@@ -515,7 +587,10 @@ export function Lightbox({ src, alt, caption, onClose, fileName, kind = 'image',
           }}
         >
           <DialogPrimitive.Title className="sr-only">{caption || alt}</DialogPrimitive.Title>
-          <DialogPrimitive.Close className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 flex size-11 items-center justify-center rounded-full border border-white/25 bg-[rgba(15,25,35,0.75)] text-white" aria-label={t('close')}>
+          <DialogPrimitive.Close
+            className="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 flex size-11 items-center justify-center rounded-full border border-white/25 bg-[rgba(15,25,35,0.75)] text-white"
+            aria-label={t('close')}
+          >
             <X className="size-5" />
           </DialogPrimitive.Close>
           <figure className="pointer-events-none m-0 flex max-h-[92dvh] max-w-[min(96vw,120rem)] flex-col items-center gap-3">
@@ -527,8 +602,12 @@ export function Lightbox({ src, alt, caption, onClose, fileName, kind = 'image',
             {caption ? <figcaption className="pointer-events-auto max-w-prose text-center text-sm text-[#e8eef2]">{caption}</figcaption> : null}
             {fileName ? (
               <div className="pointer-events-auto flex gap-2">
-                <button type="button" className="h-11 rounded-full border border-white/25 bg-[rgba(15,25,35,0.75)] px-4 text-sm text-white" onClick={() => void share()}>{t('share')}</button>
-                <button type="button" className="h-11 rounded-full border border-white/25 bg-[rgba(15,25,35,0.75)] px-4 text-sm text-white" onClick={download}>{t('download')}</button>
+                <button type="button" className="h-11 rounded-full border border-white/25 bg-[rgba(15,25,35,0.75)] px-4 text-sm text-white" onClick={() => void share()}>
+                  {t('share')}
+                </button>
+                <button type="button" className="h-11 rounded-full border border-white/25 bg-[rgba(15,25,35,0.75)] px-4 text-sm text-white" onClick={download}>
+                  {t('download')}
+                </button>
               </div>
             ) : null}
           </figure>

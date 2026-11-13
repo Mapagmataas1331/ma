@@ -2,7 +2,10 @@ export type OpfsKind = 'attachments' | 'pending' | 'sync-temp' | 'files'
 
 async function digestName(userId: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(userId))
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
+  return [...new Uint8Array(hash)]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 32)
 }
 
 export function opfsAvailable() {
@@ -20,22 +23,28 @@ export async function userDirectory(userId: string, kind: OpfsKind) {
   return account.getDirectoryHandle(kind, { create: true })
 }
 
-export async function writeNamed(userId: string, kind: OpfsKind, name: string, bytes: Uint8Array) {
-  const dir = await userDirectory(userId, kind)
-  const handle = await dir.getFileHandle(name, { create: true })
-  const writable = await handle.createWritable()
-  const buffer = new ArrayBuffer(bytes.byteLength)
-  new Uint8Array(buffer).set(bytes)
-  await writable.write(buffer)
-  await writable.close()
-}
-
-export async function readNamed(userId: string, kind: OpfsKind, name: string) {
-  const dir = await userDirectory(userId, kind)
-  const handle = await dir.getFileHandle(name)
-  const file = await handle.getFile()
-  return new Uint8Array(await file.arrayBuffer())
-}
+/*
+ * Unused — nothing imports these. The live path streams files through openWriter instead of
+ * writing them whole, which is what keeps a multi-gigabyte transfer off the heap. Kept rather
+ * than deleted because small files (avatars, thumbnails) have no need for a streaming writer.
+ * Before deleting: confirm every OPFS write goes through openWriter and still gets closed.
+ */
+// export async function writeNamed(userId: string, kind: OpfsKind, name: string, bytes: Uint8Array) {
+//   const dir = await userDirectory(userId, kind)
+//   const handle = await dir.getFileHandle(name, { create: true })
+//   const writable = await handle.createWritable()
+//   const buffer = new ArrayBuffer(bytes.byteLength)
+//   new Uint8Array(buffer).set(bytes)
+//   await writable.write(buffer)
+//   await writable.close()
+// }
+//
+// export async function readNamed(userId: string, kind: OpfsKind, name: string) {
+//   const dir = await userDirectory(userId, kind)
+//   const handle = await dir.getFileHandle(name)
+//   const file = await handle.getFile()
+//   return new Uint8Array(await file.arrayBuffer())
+// }
 
 /** Open a streaming writer. Call `close()` to keep the file or `abort()` to drop it. */
 export async function openWriter(userId: string, kind: OpfsKind, name: string) {
