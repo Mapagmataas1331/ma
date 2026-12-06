@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 export const ORIGIN = 'https://projects.ma.cyou'
 export const LIST_TITLE = 'Projects by Timofey · projects.ma.cyou'
 export const LIST_DESCRIPTION =
-  'Projects by Timofey that are actually online: PocketCam, an encrypted chat, a materials tracker, PostgreSQL and Redis tools, and a Go reverse proxy.'
+  'Projects by Timofey that are actually online: PocketCam, Mapulse, an encrypted chat, a materials tracker, PostgreSQL and Redis tools, and a Go reverse proxy.'
 
 export const projectTitle = (title: string) => `${title} · projects.ma.cyou`
 

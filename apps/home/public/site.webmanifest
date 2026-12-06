@@ -1,7 +1,7 @@
 {
   "name": "ma.cyou — Timofey - Mapagmataas",
   "short_name": "ma.cyou",
-  "description": "Personal site with a résumé, projects, PocketCam and an invite-only chat.",
+  "description": "Personal site with a résumé, projects, PocketCam, Mapulse and an invite-only chat.",
   "start_url": "/",
   "scope": "/",
   "lang": "en",

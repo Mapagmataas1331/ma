@@ -9,6 +9,7 @@ const links = [
   { href: import.meta.env.VITE_APP_ORIGIN_RESUME || 'https://me.ma.cyou', short: 'me', key: 'resumeBlurb' as const },
   { href: import.meta.env.VITE_APP_ORIGIN_PROJECTS || 'https://projects.ma.cyou', short: 'projects', key: 'projectsBlurb' as const },
   { href: 'https://pocketcam.ma.cyou/', short: 'pocketcam', key: 'pocketcamBlurb' as const },
+  { href: 'https://pulse.ma.cyou/', short: 'pulse', key: 'mapulseBlurb' as const },
   { href: import.meta.env.VITE_APP_ORIGIN_CHAT || 'https://chat.ma.cyou', short: 'chat', key: 'chatBlurb' as const },
 ]
 

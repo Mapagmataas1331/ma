@@ -4,7 +4,7 @@ import { appViteDefaults, gitLastModified, i18nPreloadPlugin, notFoundPlugin, og
 import { defineConfig } from 'vite'
 
 const defaults = appViteDefaults(5173)
-const description = 'Timofey (Mapagmataas): personal site with a résumé, projects, PocketCam and an invite-only end-to-end encrypted chat.'
+const description = 'Timofey (Mapagmataas): personal site with a résumé, projects, PocketCam, Mapulse and an invite-only end-to-end encrypted chat.'
 
 export default defineConfig({
   ...defaults,
