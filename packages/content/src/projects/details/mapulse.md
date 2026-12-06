@@ -3,14 +3,14 @@ features:
   - Temperatures, fan speeds (icons spin at the real rpm), CPU, GPU, RAM, network, disk usage and UPS monitoring
   - Movable and resizable tiles, with seven one-click presets including Overclocker and an OLED saver
   - Transparent or borderless window; always on top, pinned to the desktop, or click-through
-  - Lives in the tray and does no work while hidden; about 0.4% of one CPU thread and about 13 MB of RAM while visible
+  - Lives in the tray and does no work while hidden; about 0.4% of one CPU thread and about 9 MB of RAM while visible, about 4.5 MB in the tray
   - Windows counters and NVIDIA NVML need no setup; CPU, board and fans need a one-time driver prompt
   - Read-only: it never changes fan curves or sends a UPS shutdown
 featuresRu:
   - Температуры, обороты вентиляторов (иконки крутятся с реальной скоростью), CPU, GPU, ОЗУ, сеть, диски и мониторинг ИБП
   - Плитки можно двигать и менять в размере; семь пресетов, в том числе Overclocker и режим для OLED
   - Прозрачное или безрамочное окно: поверх всех окон, на рабочем столе или сквозь клики
-  - Живёт в трее и ничего не делает, пока скрыто; около 0,4% одного потока CPU и около 13 МБ ОЗУ, когда окно видно
+  - Живёт в трее и ничего не делает, пока скрыто; около 0,4% одного потока CPU и около 9 МБ ОЗУ, когда окно видно, около 4,5 МБ в трее
   - Счётчики Windows и NVIDIA NVML работают без настройки; для CPU, платы и вентиляторов нужен одноразовый запрос прав на драйвер
   - Только чтение: кривые вентиляторов не меняются, команда выключения ИБП не отправляется
 stack:
@@ -37,7 +37,7 @@ Open Mapulse, pick one of the seven presets, and arrange the tiles. It shows tem
 
 Sensors come from the cheapest source that is available. Windows counters (load, memory, disks, network) and NVIDIA NVML need nothing extra. CPU, motherboard and fan sensors need a one-time setup: a signed PawnIO driver and a small Mapulse Sensor Service, which starts on demand and stops shortly after Mapulse closes. If HWiNFO is running with shared memory on, Mapulse reads from it instead. UPS units (Megatec/Voltronic over USB, or others through NUT) are read-only, apart from a confirmed beeper toggle and a short battery test; shutdown is never sent.
 
-Measured on the developer's PC (Core i7-9700KF, Windows 11) with the default Dashboard layout and a 1 second refresh, it uses about 0.4% of one CPU thread and about 13 MB of RAM while visible, and about 1 MB and no CPU while hidden.
+Measured on the developer's PC (Core i7-9700KF, Windows 11) with the default Dashboard layout and a 1 second refresh, it uses about 0.4% of one CPU thread and about 9 MB of RAM (working set) while visible, and about 4.5 MB and no CPU while hidden in the tray.
 
 ## Stack and why
 
@@ -49,7 +49,7 @@ Measured on the developer's PC (Core i7-9700KF, Windows 11) with the default Das
 
 ## Status
 
-A 64-bit app for Windows 10 and 11, written in Rust. The first public build isn't on pulse.ma.cyou yet; the download button there turns on when it is. There is no installer and no runtime to add. The licence isn't open source: you may use the official build, not redistribute or sell it.
+Version 0.9.0 for Windows 10 and 11 (64-bit). There is no installer and no runtime to add: unpack the official build and run it. The source is readable on GitHub, but the licence isn't open source: you may use the official build, not redistribute or sell it.
 
 <!-- ru -->
 
@@ -63,7 +63,7 @@ A 64-bit app for Windows 10 and 11, written in Rust. The first public build isn'
 
 Датчики берутся из самого дешёвого доступного источника. Счётчики Windows (нагрузка, память, диски, сеть) и NVIDIA NVML не требуют ничего дополнительного. Для датчиков CPU, материнской платы и вентиляторов нужна одноразовая настройка: подписанный драйвер PawnIO и небольшой сервис Mapulse Sensor Service, который запускается по требованию и останавливается вскоре после закрытия Mapulse. Если запущен HWiNFO с общей памятью, Mapulse читает данные оттуда. ИБП (Megatec/Voltronic по USB или другие через NUT) доступны только для чтения, кроме подтверждённого включения и выключения пищалки и короткого теста батареи; команда выключения не отправляется никогда.
 
-На компьютере разработчика (Core i7-9700KF, Windows 11) с пресетом Dashboard по умолчанию и обновлением раз в секунду программа занимает около 0,4% одного потока CPU и около 13 МБ ОЗУ, когда окно видно, и около 1 МБ без нагрузки на CPU, когда скрыта.
+На компьютере разработчика (Core i7-9700KF, Windows 11) с пресетом Dashboard по умолчанию и обновлением раз в секунду программа занимает около 0,4% одного потока CPU и около 9 МБ ОЗУ (рабочий набор), когда окно видно, и около 4,5 МБ без нагрузки на CPU, когда скрыта в трее.
 
 ## Стек и почему
 
@@ -75,4 +75,4 @@ A 64-bit app for Windows 10 and 11, written in Rust. The first public build isn'
 
 ## Статус
 
-64-разрядное приложение для Windows 10 и 11, написанное на Rust. Первой публичной сборки на pulse.ma.cyou пока нет; кнопка загрузки там включится сама, когда сборка появится. Установщика нет, дополнительную среду выполнения ставить не нужно. Лицензия не открытая: официальную сборку можно использовать, но нельзя распространять или продавать.
+Версия 0.9.0 для Windows 10 и 11 (64-разрядная). Установщика нет, дополнительную среду выполнения ставить не нужно: распакуйте официальную сборку и запустите её. Исходники открыты для чтения на GitHub, но лицензия не открытая: официальную сборку можно использовать, но нельзя распространять или продавать.

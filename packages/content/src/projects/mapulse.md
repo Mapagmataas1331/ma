@@ -13,9 +13,16 @@ featured: true
 summary: A lightweight Rust hardware monitor for Windows: temps, fans that spin at their real speed, usage and UPS in tiles you can move and resize.
 summaryRu: Лёгкий системный монитор для Windows на Rust: температуры, вентиляторы, которые крутятся с реальной скоростью, нагрузка и ИБП в плитках, которые можно двигать и менять в размере.
 links:
+  - label: GitHub
+    href: https://github.com/Mapagmataas1331/Mapulse
+    kind: github
   - label: pulse.ma.cyou
     href: https://pulse.ma.cyou
     kind: live
+  - label: Download for Windows
+    labelRu: Скачать для Windows
+    href: https://github.com/Mapagmataas1331/Mapulse/releases/latest/download/Mapulse-windows-x64.zip
+    kind: download
 images:
   - src: /shots/mapulse/hero-main.webp
     width: 868
