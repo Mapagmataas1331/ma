@@ -4,7 +4,7 @@
     "location": "Новосибирск",
     "eyebrow": "Веб-системы · базы данных · Linux-инфраструктура",
     "lead": "Создаю прикладные веб-системы для работы с данными: проектирую API, подключаю PostgreSQL и Redis, разрабатываю интерфейсы и самостоятельно разворачиваю сервисы на Linux. Около трёх лет применяю этот подход в проектах Института ядерной физики.",
-    "photo": "/Photo.jpg",
+    "photo": "/Photo.webp",
     "chips": ["FastAPI · React · TypeScript", "PostgreSQL · Redis · TimescaleDB", "Linux · Nginx · systemd"],
     "stats": [
       { "value": "~3 года", "label": "практической разработки" },
@@ -76,8 +76,8 @@
         "React SPA и FastAPI, Uvicorn, systemd и Nginx."
       ],
       "screenshots": [
-        { "src": "/screenshots/db-configs-list.png", "alt": "Просмотр таблиц", "caption": "Просмотр данных из PostgreSQL" },
-        { "src": "/screenshots/db-configs-edit.png", "alt": "Редактирование", "caption": "Редактирование и сессия" }
+        { "src": "/screenshots/db-configs-list.webp", "alt": "Просмотр таблиц", "caption": "Просмотр данных из PostgreSQL" },
+        { "src": "/screenshots/db-configs-edit.webp", "alt": "Редактирование", "caption": "Редактирование и сессия" }
       ],
       "featured": true
     },
@@ -91,7 +91,7 @@
         "Даты, часовые пояса и выбранные диапазоны.",
         "Адаптивный интерфейс, локализация и сборка под Nginx/subpath."
       ],
-      "screenshots": [{ "src": "/screenshots/db-plots.png", "alt": "Графики db-plots", "caption": "Графики по каналам" }],
+      "screenshots": [{ "src": "/screenshots/db-plots.webp", "alt": "Графики db-plots", "caption": "Графики по каналам" }],
       "featured": true
     },
     {
@@ -105,8 +105,8 @@
         "Flask и React контроллер каналов, конфигурации, статуса и логов."
       ],
       "screenshots": [
-        { "src": "/screenshots/redis-grafana-ui.png", "alt": "Контроллер", "caption": "Настройка каналов" },
-        { "src": "/screenshots/redis-grafana-dash.png", "alt": "Дашборд Grafana", "caption": "Дашборд в Grafana" }
+        { "src": "/screenshots/redis-grafana-ui.webp", "alt": "Контроллер", "caption": "Настройка каналов" },
+        { "src": "/screenshots/redis-grafana-dash.webp", "alt": "Дашборд Grafana", "caption": "Дашборд в Grafana" }
       ],
       "featured": true
     },
@@ -137,7 +137,7 @@
       "tags": ["IAM", "Keycloak"],
       "summary": "Realms, клиенты и роли. OIDC в приложениях: keycloak-js на фронтенде и проверка JWT с ролями на API.",
       "bullets": [],
-      "screenshots": [{ "src": "/screenshots/keycloak.png", "alt": "Админка Keycloak", "caption": "Админка" }],
+      "screenshots": [{ "src": "/screenshots/keycloak.webp", "alt": "Админка Keycloak", "caption": "Админка" }],
       "featured": false
     }
   ],

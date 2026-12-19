@@ -27,6 +27,7 @@ export default defineConfig({
         ogTitle: 'Timofey — Résumé',
         ogDescription: 'CV without the corporate fog — web systems, PostgreSQL, Linux.',
         type: 'profile',
+        keywords: 'Timofey Anashin, Mapagmataas, résumé, CV, software developer, BINP, PostgreSQL, Redis, Linux, Grafana, Rust, Novosibirsk',
         image: ogImage('resume'),
         lastmod: gitLastModified(['packages/content/src/resume.en.json', 'packages/content/src/resume.ru.json', 'apps/resume/src']),
         jsonLd: [

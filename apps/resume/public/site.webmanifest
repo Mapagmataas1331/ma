@@ -1,0 +1,23 @@
+{
+  "name": "Timofey Anashin — Résumé · me.ma.cyou",
+  "short_name": "me.ma.cyou",
+  "description": "Résumé of Timofey Anashin (Mapagmataas): web systems, PostgreSQL, Redis, Linux infrastructure.",
+  "start_url": "/",
+  "scope": "/",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "theme_color": "#12141c",
+  "background_color": "#12141c",
+  "display": "standalone"
+}

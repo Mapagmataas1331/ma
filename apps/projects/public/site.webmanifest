@@ -1,0 +1,23 @@
+{
+  "name": "Projects by Timofey · projects.ma.cyou",
+  "short_name": "projects.ma.cyou",
+  "description": "Projects by Timofey Anashin (Mapagmataas) — systems and tools that are actually online.",
+  "start_url": "/",
+  "scope": "/",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "theme_color": "#12141c",
+  "background_color": "#12141c",
+  "display": "standalone"
+}

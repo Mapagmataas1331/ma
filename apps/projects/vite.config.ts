@@ -15,9 +15,11 @@ interface ProjectMeta {
   summary: string
   year: number
   tags?: string[]
-  links?: { href: string; kind: string }[]
+  links?: { label?: string; href: string; kind: string }[]
   images?: { src: string; alt: string }[]
 }
+
+const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 // Same frontmatter the app bundles (packages/content), read at build time for the static head tags.
 const projects = readdirSync(contentDir)
@@ -39,6 +41,8 @@ function projectPage(project: ProjectMeta): SeoPage {
     description: clip(project.summary, 160),
     ogTitle: project.title,
     type: 'article',
+    keywords: [project.title, ...(project.tags ?? []), 'Timofey Anashin', 'Mapagmataas', 'ma.cyou'].join(', '),
+    noscript: `<main><h1>${esc(project.title)}</h1><p>${esc(project.summary)}</p>${project.tags?.length ? `<p>Tags: ${esc(project.tags.join(', '))}</p>` : ''}<nav aria-label="Project links"><ul>${(project.links ?? []).map((l) => `<li><a href="${esc(l.href)}">${esc(l.label ?? l.kind)}</a></li>`).join('')}<li><a href="/">All projects (projects.ma.cyou)</a></li><li><a href="https://ma.cyou/">Home (ma.cyou)</a></li></ul></nav></main>`,
     image: ogImage('projects', project.title, project.summary),
     imageAlt: `${project.title}: ${clip(project.summary, 120)}`,
     lastmod: gitLastModified([`packages/content/src/projects/${project.slug}.md`, `packages/content/src/projects/details/${project.slug}.md`]),
@@ -71,6 +75,8 @@ const pages: SeoPage[] = [
     title: listTitle,
     description: listDescription,
     ogTitle: 'Projects by Timofey',
+    keywords: 'Timofey Anashin, Mapagmataas, projects, Mapulse, PocketCam, chat.ma.cyou, BINP, PostgreSQL, Redis, Rust, Linux, ma.cyou',
+    noscript: `<main><h1>Projects by Timofey Anashin (Mapagmataas)</h1><p>${esc(listDescription)}</p><ul>${projects.map((p) => `<li><a href="/p/${esc(p.slug)}">${esc(p.title)}</a> — ${esc(p.summary)}</li>`).join('')}</ul><nav aria-label="ma.cyou sites"><ul><li><a href="https://ma.cyou/">Home (ma.cyou)</a></li><li><a href="https://me.ma.cyou/">Résumé (me.ma.cyou)</a></li><li><a href="https://pulse.ma.cyou/">Mapulse (pulse.ma.cyou)</a></li><li><a href="https://pocketcam.ma.cyou/">PocketCam (pocketcam.ma.cyou)</a></li><li><a href="https://chat.ma.cyou/">Chat (chat.ma.cyou)</a></li></ul></nav></main>`,
     image: ogImage('projects'),
     lastmod: gitLastModified(['packages/content/src/projects', 'apps/projects/src']),
     jsonLd: [

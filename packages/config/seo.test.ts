@@ -44,6 +44,22 @@ describe('renderHead', () => {
     expect(xml).toContain('<url><loc>https://x.test/</loc><lastmod>2026-10-01</lastmod></url>')
     expect(xml).not.toContain('/d<')
   })
+
+  it('adds standard SEO meta tags and optional noscript fallback', () => {
+    const withMeta = renderHead('<html lang="en"><head><title>t</title></head><body><div id="root"></div></body></html>', 'https://x.test', {
+      path: '/p/x',
+      title: 'X',
+      description: 'Desc',
+      keywords: 'rust, vulkan',
+      noscript: '<main><h1>X</h1></main>',
+    })
+    expect(withMeta).toContain('<meta name="author" content="Timofey Anashin (Mapagmataas)" />')
+    expect(withMeta).toContain('<meta name="keywords" content="rust, vulkan" />')
+    expect(withMeta).toContain('<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />')
+    expect(withMeta).toContain('<meta name="color-scheme" content="dark light" />')
+    expect(withMeta).toContain('<meta property="og:site_name" content="ma.cyou" />')
+    expect(withMeta).toContain('<noscript><main><h1>X</h1></main></noscript>')
+  })
 })
 
 describe('clip', () => {

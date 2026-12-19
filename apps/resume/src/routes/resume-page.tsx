@@ -23,7 +23,7 @@ export function ResumePage() {
               aria-label={t('enlargePhoto')}
               onClick={() => setShot({ src: data.profile.photo, alt: data.profile.name, caption: data.profile.name })}
             >
-              <img src={data.profile.photo} alt={data.profile.name} className="size-full object-cover object-[center_28%]" />
+              <img src={data.profile.photo} alt={data.profile.name} width={640} height={800} decoding="async" className="size-full object-cover object-[center_28%]" />
             </button>
             <div className="min-w-0">
               <p className="text-sm font-medium tracking-tight text-accent">{data.profile.eyebrow}</p>
@@ -124,6 +124,8 @@ export function ResumePage() {
                       <img
                         src={shotItem.src}
                         alt={shotItem.alt}
+                        width={1920}
+                        height={1080}
                         loading="lazy"
                         decoding="async"
                         className="aspect-video w-full rounded-md border border-line object-cover object-top"

@@ -5,13 +5,14 @@ titleRu: Mapulse
 tags:
   - Rust
   - Windows
+  - Linux
   - egui
 year: 2026
 status: active
 context: own
 featured: true
-summary: A lightweight Rust hardware monitor for Windows: temps, fans that spin at their real speed, usage and UPS in tiles you can move and resize.
-summaryRu: Лёгкий системный монитор для Windows на Rust: температуры, вентиляторы, которые крутятся с реальной скоростью, нагрузка и ИБП в плитках, которые можно двигать и менять в размере.
+summary: A lightweight Rust hardware monitor for Windows and Linux: temps, fans that spin at their real speed, usage and UPS in tiles you can move and resize.
+summaryRu: Лёгкий системный монитор для Windows и Linux на Rust: температуры, вентиляторы, которые крутятся с реальной скоростью, нагрузка и ИБП в плитках, которые можно двигать и менять в размере.
 links:
   - label: GitHub
     href: https://github.com/Mapagmataas1331/Mapulse
@@ -19,9 +20,9 @@ links:
   - label: pulse.ma.cyou
     href: https://pulse.ma.cyou
     kind: live
-  - label: Download for Windows
-    labelRu: Скачать для Windows
-    href: https://github.com/Mapagmataas1331/Mapulse/releases/latest/download/Mapulse-windows-x64.zip
+  - label: Download (Windows & Linux)
+    labelRu: Скачать (Windows и Linux)
+    href: https://github.com/Mapagmataas1331/Mapulse/releases/latest
     kind: download
 images:
   - src: /shots/mapulse/hero-main.webp

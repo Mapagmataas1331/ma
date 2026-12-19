@@ -4,7 +4,7 @@
     "location": "Novosibirsk",
     "eyebrow": "Web systems · databases · Linux infrastructure",
     "lead": "I build applied web systems for working with data: APIs, PostgreSQL and Redis, interfaces, and the Linux servers they run on. I have used this approach for about three years at the Budker Institute of Nuclear Physics.",
-    "photo": "/Photo.jpg",
+    "photo": "/Photo.webp",
     "chips": ["FastAPI · React · TypeScript", "PostgreSQL · Redis · TimescaleDB", "Linux · Nginx · systemd"],
     "stats": [
       { "value": "~3 years", "label": "of practical development" },
@@ -76,8 +76,8 @@
         "React SPA and FastAPI, started with Uvicorn, systemd, and Nginx."
       ],
       "screenshots": [
-        { "src": "/screenshots/db-configs-list.png", "alt": "db-configs table view", "caption": "Browsing PostgreSQL data" },
-        { "src": "/screenshots/db-configs-edit.png", "alt": "db-configs edit mode", "caption": "Editing and session" }
+        { "src": "/screenshots/db-configs-list.webp", "alt": "db-configs table view", "caption": "Browsing PostgreSQL data" },
+        { "src": "/screenshots/db-configs-edit.webp", "alt": "db-configs edit mode", "caption": "Editing and session" }
       ],
       "featured": true
     },
@@ -91,7 +91,7 @@
         "Dates, time zones, and selected ranges.",
         "Responsive UI, localization, and a build for an Nginx subpath."
       ],
-      "screenshots": [{ "src": "/screenshots/db-plots.png", "alt": "db-plots charts", "caption": "Charts by channel" }],
+      "screenshots": [{ "src": "/screenshots/db-plots.webp", "alt": "db-plots charts", "caption": "Charts by channel" }],
       "featured": true
     },
     {
@@ -105,8 +105,8 @@
         "Flask and React controller for channels, configuration, status, and logs."
       ],
       "screenshots": [
-        { "src": "/screenshots/redis-grafana-ui.png", "alt": "redis-grafana controller", "caption": "Channel setup" },
-        { "src": "/screenshots/redis-grafana-dash.png", "alt": "Grafana dashboard", "caption": "Grafana dashboard" }
+        { "src": "/screenshots/redis-grafana-ui.webp", "alt": "redis-grafana controller", "caption": "Channel setup" },
+        { "src": "/screenshots/redis-grafana-dash.webp", "alt": "Grafana dashboard", "caption": "Grafana dashboard" }
       ],
       "featured": true
     },
@@ -133,7 +133,7 @@
       "tags": ["IAM", "Keycloak"],
       "summary": "Realms, clients, and roles, then OIDC in the apps: keycloak-js on the frontend and JWT role checks on the API.",
       "bullets": [],
-      "screenshots": [{ "src": "/screenshots/keycloak.png", "alt": "Keycloak admin", "caption": "Admin console" }],
+      "screenshots": [{ "src": "/screenshots/keycloak.webp", "alt": "Keycloak admin", "caption": "Admin console" }],
       "featured": false
     }
   ],

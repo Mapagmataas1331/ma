@@ -12,9 +12,14 @@
     <script>(function(){try{var d=document.documentElement,g=function(k){var c=('; '+document.cookie).split('; '+k+'=');if(c.length>1)try{return decodeURIComponent(c[1].split(';')[0])}catch(e){}return localStorage.getItem(k)},s=JSON.parse(g('ma.theme')||'null')||{},m=s.mode;d.classList.toggle('dark',m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches));if(typeof s.accentH==='number')d.style.setProperty('--accent-h',String(s.accentH));var q=new URLSearchParams(location.search).get('lang'),l=g('ma.lang');d.lang=q==='en'||q==='ru'?q:l==='en'||l==='ru'?l:/^ru/i.test(navigator.language||'')?'ru':'en';var c=document.querySelector('meta[name=ma-i18n]'),u=new URLSearchParams(c?c.content:''),p=function(h,f){if(!h)return;var k=document.createElement('link');k.href=h;if(f){k.rel='preload';k.as='font';k.type='font/woff2';k.crossOrigin=''}else k.rel='modulepreload';document.head.appendChild(k)};p(u.get(d.lang));if(d.lang==='ru')p(u.get('font-ru'),1)}catch(e){}})()</script>
     <title>Chat — invite-only end-to-end encrypted messenger · chat.ma.cyou</title>
     <meta name="description" content="Invite-only messenger by Timofey (Mapagmataas) for direct and small group chats. Messages and files are encrypted in the browser before they leave the device." />
+    <meta name="author" content="Timofey Anashin (Mapagmataas)" />
+    <meta name="keywords" content="chat.ma.cyou, end-to-end encrypted chat, invite-only messenger, E2EE, libsodium, Timofey Anashin, Mapagmataas, ma.cyou" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="theme-color" content="#12141c" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f7f6fb" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ma.cyou" />
     <meta property="og:url" content="https://chat.ma.cyou/" />
     <meta property="og:title" content="chat.ma.cyou — invite-only encrypted chat" />
     <meta property="og:description" content="Invite-only messenger for direct and small group chats. Messages and files are encrypted in the browser before they leave the device." />
@@ -32,7 +37,6 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
     <!-- iOS only delivers notifications to a web app the user added to the Home Screen, and only
          when that icon opens standalone. The manifest already asks for display:standalone; these
          tags are the fallback iOS checks when it decides how to open the icon. -->
@@ -58,6 +62,22 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>chat.ma.cyou — Invite-only end-to-end encrypted messenger</h1>
+        <p>Private web messenger by Timofey Anashin (Mapagmataas) for direct and small group chats. Messages and files are encrypted in the browser with libsodium before leaving the device. JavaScript is required to run client-side encryption.</p>
+        <nav aria-label="ma.cyou sites">
+          <ul>
+            <li><a href="https://ma.cyou/">Home (ma.cyou)</a></li>
+            <li><a href="https://me.ma.cyou/">Résumé (me.ma.cyou)</a></li>
+            <li><a href="https://projects.ma.cyou/p/chat">About Chat (projects.ma.cyou/p/chat)</a></li>
+            <li><a href="https://projects.ma.cyou/">Projects (projects.ma.cyou)</a></li>
+            <li><a href="https://pulse.ma.cyou/">Mapulse (pulse.ma.cyou)</a></li>
+            <li><a href="https://pocketcam.ma.cyou/">PocketCam (pocketcam.ma.cyou)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

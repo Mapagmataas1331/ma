@@ -122,11 +122,30 @@ export function i18nPreloadPlugin(): Plugin {
   }
 }
 
+export function vendorManualChunks(id: string): string | undefined {
+  if (id.includes('libsodium')) return 'sodium'
+  if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react'
+  if (/[\\/]node_modules[\\/]dexie[\\/]/.test(id)) return 'dexie'
+  if (/[\\/]node_modules[\\/]@tanstack[\\/]react-query[\\/]/.test(id)) return 'query'
+  if (/[\\/]node_modules[\\/](react-router|react-i18next|i18next)[\\/]/.test(id)) return 'router-i18n'
+  if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return 'icons'
+  if (/[\\/]node_modules[\\/]@radix-ui[\\/]/.test(id)) return 'radix'
+  return undefined
+}
+
 export function appViteDefaults(port: number): UserConfig {
   return {
     server: { host: '0.0.0.0', port, strictPort: true },
     preview: { port, strictPort: true },
-    build: { sourcemap: false, target: 'es2023' },
+    build: {
+      sourcemap: false,
+      target: 'es2023',
+      rollupOptions: {
+        output: {
+          manualChunks: vendorManualChunks,
+        },
+      },
+    },
   }
 }
 
@@ -158,6 +177,10 @@ export interface SeoPage {
   jsonLd?: Record<string, unknown>[]
   /** YYYY-MM-DD for the sitemap. */
   lastmod?: string
+  /** Comma-separated keywords meta tag. */
+  keywords?: string
+  /** Optional HTML placed inside <noscript> after #root for non-JS crawlers. */
+  noscript?: string
   /** Kept out of the sitemap and marked noindex. */
   noindex?: boolean
 }
@@ -192,7 +215,7 @@ export const person = {
   description:
     'Software and systems developer working on BINP particle-accelerator data systems, the Mavox Vulkan voxel engine in Rust, Mapulse, PocketCam, and ESP32 embedded hardware.',
   url: 'https://ma.cyou/',
-  image: 'https://me.ma.cyou/Photo.jpg',
+  image: 'https://me.ma.cyou/Photo.webp',
   email: 'mailto:me@ma.cyou',
   address: { '@type': 'PostalAddress', addressLocality: 'Novosibirsk', addressCountry: 'RU' },
   knowsAbout: [
@@ -245,6 +268,11 @@ export function renderHead(template: string, origin: string, page: SeoPage): str
   const url = host + page.path
   let html = template.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeText(page.title)}</title>`)
   html = setMeta(html, 'name', 'description', page.description)
+  html = setMeta(html, 'name', 'author', 'Timofey Anashin (Mapagmataas)')
+  html = setMeta(html, 'name', 'keywords', page.keywords)
+  html = setMeta(html, 'name', 'robots', page.noindex ? 'noindex' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1')
+  html = setMeta(html, 'name', 'color-scheme', 'dark light')
+  html = setMeta(html, 'property', 'og:site_name', 'ma.cyou')
   html = setMeta(html, 'property', 'og:type', page.type)
   html = setMeta(html, 'property', 'og:url', url)
   html = setMeta(html, 'property', 'og:title', page.ogTitle ?? page.title)
@@ -255,11 +283,16 @@ export function renderHead(template: string, origin: string, page: SeoPage): str
   html = setMeta(html, 'name', 'twitter:description', page.ogDescription ?? page.description)
   html = setMeta(html, 'name', 'twitter:image', page.image)
   html = setMeta(html, 'name', 'twitter:image:alt', page.imageAlt)
-  if (page.noindex) html = setMeta(html, 'name', 'robots', 'noindex')
   const canonical = `<link rel="canonical" href="${escapeAttr(url)}" />`
   html = /<link\s+rel="canonical"[^>]*>/.test(html) ? html.replace(/<link\s+rel="canonical"[^>]*>/, () => canonical) : html.replace('</head>', () => `  ${canonical}\n  </head>`)
   for (const data of page.jsonLd ?? []) {
     html = html.replace('</head>', () => `  <script type="application/ld+json">${safeJson(data)}</script>\n  </head>`)
+  }
+  if (page.noscript) {
+    const block = `<noscript>${page.noscript}</noscript>`
+    html = /<noscript>[\s\S]*?<\/noscript>/.test(html)
+      ? html.replace(/<noscript>[\s\S]*?<\/noscript>/, () => block)
+      : html.replace('<div id="root"></div>', () => `<div id="root"></div>\n    ${block}`)
   }
   return html
 }
