@@ -207,6 +207,26 @@
       "featured": true
     },
     {
+      "slug": "keycloak",
+      "title": "Keycloak — BINP access & realm roles",
+      "tags": [
+        "IAM",
+        "Keycloak",
+        "OIDC",
+        "RBAC"
+      ],
+      "summary": "Unified Keycloak 26 deployment for the BINP platform with a dedicated realm, per-app OIDC clients (binp-web, db-configs-web, grafana-web), and granular realm roles (binp-viewer, db-configs-editor, redis-admin, grafana-editor, grafana-admin) enforced via keycloak-js and FastAPI JWT checks.",
+      "bullets": [],
+      "screenshots": [
+        {
+          "src": "/screenshots/keycloak.webp",
+          "alt": "Keycloak realm roles for BINP apps",
+          "caption": "Per-app realm roles in the BINP Keycloak realm"
+        }
+      ],
+      "featured": false
+    },
+    {
       "slug": "materials-tracker",
       "title": "materials-tracker — materials accounting for Exomaterial (freelance)",
       "tags": [
@@ -236,24 +256,6 @@
         }
       ],
       "featured": true
-    },
-    {
-      "slug": "keycloak",
-      "title": "Keycloak — access deployment",
-      "tags": [
-        "IAM",
-        "Keycloak"
-      ],
-      "summary": "Realms, clients, and roles, then OIDC in the apps: keycloak-js on the frontend and JWT role checks on the API.",
-      "bullets": [],
-      "screenshots": [
-        {
-          "src": "/screenshots/keycloak.webp",
-          "alt": "Keycloak admin",
-          "caption": "Admin console"
-        }
-      ],
-      "featured": false
     }
   ],
   "opsTitle": "Infrastructure",

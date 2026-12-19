@@ -207,6 +207,26 @@
       "featured": true
     },
     {
+      "slug": "keycloak",
+      "title": "Keycloak — доступ и роли ИЯФ",
+      "tags": [
+        "IAM",
+        "Keycloak",
+        "OIDC",
+        "RBAC"
+      ],
+      "summary": "Единый Keycloak 26 для платформы ИЯФ с отдельным realm, OIDC-клиентами приложений (binp-web, db-configs-web, grafana-web) и разделением прав по ролям realm (binp-viewer, db-configs-editor, redis-admin, grafana-editor, grafana-admin) через keycloak-js и проверку JWT на FastAPI.",
+      "bullets": [],
+      "screenshots": [
+        {
+          "src": "/screenshots/keycloak.webp",
+          "alt": "Роли realm в Keycloak для приложений ИЯФ",
+          "caption": "Разделение прав по ролям приложений в realm ИЯФ"
+        }
+      ],
+      "featured": false
+    },
+    {
       "slug": "materials-tracker",
       "title": "materials-tracker — учёт материалов для Exomaterial (фриланс)",
       "tags": [
@@ -236,24 +256,6 @@
         }
       ],
       "featured": true
-    },
-    {
-      "slug": "keycloak",
-      "title": "Keycloak — доступ",
-      "tags": [
-        "IAM",
-        "Keycloak"
-      ],
-      "summary": "Realms, клиенты и роли. OIDC в приложениях: keycloak-js на фронтенде и проверка JWT с ролями на API.",
-      "bullets": [],
-      "screenshots": [
-        {
-          "src": "/screenshots/keycloak.webp",
-          "alt": "Админка Keycloak",
-          "caption": "Админка"
-        }
-      ],
-      "featured": false
     }
   ],
   "opsTitle": "Инфраструктура и эксплуатация",
