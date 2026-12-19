@@ -9,6 +9,7 @@ tags:
   - egui
 year: 2026
 status: active
+category: apps
 context: own
 featured: true
 summary: A lightweight Rust hardware monitor for Windows and Linux: temps, fans that spin at their real speed, usage and UPS in tiles you can move and resize.

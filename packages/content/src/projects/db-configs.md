@@ -6,29 +6,30 @@ tags:
   - PostgreSQL
   - FastAPI
   - React
-  - Nginx
-year: 2024
+  - Keycloak
+year: 2026
 status: active
+category: work
 context: work
 featured: true
-summary: One workspace for several PostgreSQL databases, with a guarded edit mode and session rollback.
-summaryRu: Один интерфейс к нескольким базам PostgreSQL, с защищённым режимом правок и откатом сессии.
+summary: Web browser and guarded editor for BINP PostgreSQL configuration tables, migrated to FastAPI with open LAN read-only access and Keycloak JWT RBAC.
+summaryRu: Веб-браузер и защищённый редактор конфигурационных таблиц PostgreSQL в ИЯФ: FastAPI, свободное чтение в LAN и редактирование по ролям Keycloak JWT.
 links: []
 images:
+  - src: /shots/db-configs/table.webp
+    width: 1600
+    height: 900
+    alt: db-configs table browser showing vepp2k_corrections channels with foreign-key links
+    altRu: Просмотр таблицы channels базы vepp2k_corrections в db-configs со связями по внешним ключам
+    caption: Browsing accelerator configuration tables with foreign-key navigation
+    captionRu: Просмотр таблиц конфигурации с переходами по внешним ключам
+    source: screenshot from local simulated stack
   - src: /shots/db-configs/list.webp
     width: 1600
     height: 900
-    alt: db-configs table view
-    altRu: Просмотр таблиц в db-configs
-    caption: Browsing PostgreSQL data
-    captionRu: Просмотр данных из PostgreSQL
-    source: screenshot from the résumé
-  - src: /shots/db-configs/edit.webp
-    width: 1600
-    height: 900
-    alt: db-configs edit mode with the session panel
-    altRu: Режим правок db-configs с панелью сессии
-    caption: Editing and session
-    captionRu: Редактирование и сессия
-    source: screenshot from the résumé
+    alt: db-configs database selector for vepp2k_corrections, vepp2k_pulse, and vacuum_conf
+    altRu: Выбор целевой базы данных в db-configs
+    caption: Selecting a PostgreSQL configuration database
+    captionRu: Выбор целевой базы конфигурации PostgreSQL
+    source: screenshot from local simulated stack
 ---

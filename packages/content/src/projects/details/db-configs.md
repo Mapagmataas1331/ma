@@ -1,66 +1,64 @@
 ---
 features:
-  - Pick a PostgreSQL source from configuration, then browse its tables in one interface
-  - Allowed edits without a direct database connection or a desktop client
-  - A protected edit mode, so changes are deliberate
-  - Server-side sessions with undo of the latest changes in that session
-  - Sign-in through Keycloak (OIDC), with JWT checks and roles on the API
-  - Deployed as a React SPA and a FastAPI service under Uvicorn, systemd and Nginx
+  - Unified web browser and editor across BINP PostgreSQL configuration databases (vepp2k_corrections, vepp2k_pulse, vacuum_conf)
+  - Migrated backend to FastAPI (services/configs-api) with typed validation and zero direct DB exposure
+  - Open read-only browsing on the local network, with Keycloak OIDC and JWT role checks required for editing
+  - Guarded edit mode backed by server-side sessions and rollback of recent changes within a session
+  - Multi-column sorting, table filtering, pagination, and foreign-key navigation between related tables
+  - Integrated into the BINP Control Workspace with shared @binp/ui themes and RU/EN localization
 featuresRu:
-  - Выбор источника PostgreSQL из конфигурации и просмотр его таблиц в одном интерфейсе
-  - Разрешённые правки без прямого подключения к базе и без десктопного клиента
-  - Защищённый режим правок, чтобы изменения были осознанными
-  - Серверные сессии и откат последних изменений в рамках сессии
-  - Вход через Keycloak (OIDC), проверка JWT и ролей на API
-  - React SPA и FastAPI под Uvicorn, systemd и Nginx
+  - Единый веб-интерфейс для конфигурационных баз PostgreSQL ИЯФ (vepp2k_corrections, vepp2k_pulse, vacuum_conf)
+  - Бэкенд переведён на FastAPI (services/configs-api) с типизированной валидацией без прямого доступа к БД
+  - Открытый режим чтения в локальной сети; редактирование защищено Keycloak OIDC и проверкой ролей JWT
+  - Защищённый режим правок с серверными сессиями и откатом последних изменений в рамках сессии
+  - Сортировка по нескольким столбцам, фильтр таблиц, пагинация и переходы по внешним ключам
+  - Входит в BINP Control Workspace с общими темами @binp/ui и локализацией RU/EN
 stack:
   - PostgreSQL
   - FastAPI
   - Python
   - React
+  - TypeScript
   - Keycloak (OIDC)
   - JWT
-  - Uvicorn
-  - systemd
   - Nginx
+  - Docker Compose
 ---
 
 ## The problem
 
-The data sits in several PostgreSQL databases. People who need to browse or adjust it shouldn't need a direct database connection, a desktop client, or the risk of an unguarded `UPDATE`.
+Accelerator configuration lives across several PostgreSQL databases (`vepp2k_corrections`, `vepp2k_pulse`, `vacuum_conf`). Engineers need fast read-only lookup on the LAN and safe, auditable edits without desktop SQL clients or the risk of an unguarded `UPDATE`.
 
 ## How it works
 
-A single interface routes queries to multiple PostgreSQL sources defined in configuration. Operators pick a source, browse tables and apply only the edits they're allowed to make. Edits happen in a protected mode inside a server-side session, so the latest changes in that session can be rolled back. Authentication goes through Keycloak OIDC, and the API checks the JWT and its roles before any protected operation.
+Now part of the unified [BINP Control Workspace](/p/binp-platform), db-configs pairs a React + TypeScript frontend (`@binp/ui`) with a FastAPI service (`services/configs-api`). Anyone on the LAN can inspect databases, filter tables, sort columns, and follow foreign-key links without signing in. Editing requires signing in through Keycloak OIDC with the appropriate JWT role and runs inside a guarded server-side session so recent changes can be rolled back cleanly.
 
 ## Stack and why
 
-- **FastAPI.** A typed Python API between the browser and the databases, so users never connect to a database directly.
-- **React SPA.** Fast table browsing and an explicit edit mode.
-- **Keycloak (OIDC) and JWT roles.** Single sign-on, with access decided per role on the API.
-- **Uvicorn, systemd and Nginx.** A plain Linux deployment that is easy to restart, log and update.
+- **FastAPI + `shared-auth`.** Typed Python API with shared Keycloak JWT verification between the browser and PostgreSQL.
+- **React + TypeScript + `@binp/ui`.** Fast table browsing, foreign-key chips, and an explicit read-only vs. edit boundary.
+- **Nginx + Docker Compose.** Deployed alongside the rest of the BINP workspace with TLS termination and environment-only secrets.
 
 ## Status
 
-An internal work tool in use. The source is private, so there are no public links.
+Internal work tool at BINP. The source is private, so there are no public links.
 
 <!-- ru -->
 
 ## Задача
 
-Данные лежат в нескольких базах PostgreSQL. Тем, кому нужно их посмотреть или поправить, не должны требоваться прямое подключение к базе, десктопный клиент и риск случайного `UPDATE`.
+Конфигурация ускорительного комплекса хранится в нескольких базах PostgreSQL (`vepp2k_corrections`, `vepp2k_pulse`, `vacuum_conf`). Инженерам нужен быстрый просмотр в локальной сети и безопасные правки без десктопных SQL-клиентов и риска случайного `UPDATE`.
 
 ## Как это работает
 
-Один интерфейс отправляет запросы в несколько баз PostgreSQL, описанных в конфигурации. Пользователь выбирает источник, смотрит таблицы и вносит только разрешённые правки. Правки идут в защищённом режиме внутри серверной сессии, поэтому последние изменения сессии можно откатить. Вход через Keycloak OIDC, а API проверяет JWT и роли перед любой защищённой операцией.
+В составе единой платформы [BINP Control Workspace](/ru/p/binp-platform) приложение db-configs объединяет фронтенд на React + TypeScript (`@binp/ui`) и сервис на FastAPI (`services/configs-api`). Просмотр таблиц, сортировка, поиск и переходы по внешним ключам открыты в локальной сети без входа. Для правок требуется вход через Keycloak OIDC с нужной ролью в JWT; изменения идут внутри серверной сессии с возможностью отката.
 
 ## Стек и почему
 
-- **FastAPI.** Типизированный API на Python между браузером и базами — пользователи не подключаются к базе напрямую.
-- **React SPA.** Быстрый просмотр таблиц и явный режим правок.
-- **Keycloak (OIDC) и роли в JWT.** Единый вход и доступ по ролям на API.
-- **Uvicorn, systemd и Nginx.** Простое развёртывание на Linux, которое легко перезапускать, смотреть логи и обновлять.
+- **FastAPI + `shared-auth`.** Типизированный API на Python с общей проверкой Keycloak JWT между браузером и PostgreSQL.
+- **React + TypeScript + `@binp/ui`.** Быстрый просмотр таблиц, ссылки по внешним ключам и явное разделение чтения и редактирования.
+- **Nginx + Docker Compose.** Развёртывание в составе общей платформы ИЯФ с TLS и секретами только в окружении.
 
 ## Статус
 
-Внутренний рабочий инструмент, используется. Исходники закрыты, поэтому публичных ссылок нет.
+Внутренний рабочий инструмент ИЯФ СО РАН. Исходники закрыты, поэтому публичных ссылок нет.

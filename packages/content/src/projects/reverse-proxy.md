@@ -9,6 +9,7 @@ tags:
   - OCI
 year: 2026
 status: personal
+category: infra
 context: own
 featured: false
 summary: Go control plane for an Oracle Cloud host, with Caddy terminating TLS and routing HTTP, TCP, and UDP.

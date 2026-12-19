@@ -8,6 +8,7 @@ The sites are available in English (`/`) and Russian (`/ru/`).
 
 - [Résumé](https://me.ma.cyou/): experience, skills, education and contacts ([RU](https://me.ma.cyou/ru/))
 - [Projects](https://projects.ma.cyou/): project write-ups under /p/ ([RU](https://projects.ma.cyou/ru/))
+- [BINP Control Workspace](https://projects.ma.cyou/p/binp-platform): unified BINP accelerator platform with ECharts plots, FastAPI services, Rust telemetry resender, and Keycloak SSO ([RU](https://projects.ma.cyou/ru/p/binp-platform))
 - [Mavox](https://projects.ma.cyou/p/mavox): voxel sandbox engine in Rust with a wgpu/Vulkan renderer, QUIC server, spherical worlds, and WASM packages
 - [PocketCam](https://pocketcam.ma.cyou/): phone browser as a Windows 11 webcam ([RU](https://pocketcam.ma.cyou/ru/))
 - [Mapulse](https://pulse.ma.cyou/): tiny hardware monitor for Windows and Linux ([RU](https://pulse.ma.cyou/ru/))

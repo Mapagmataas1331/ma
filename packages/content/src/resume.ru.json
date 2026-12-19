@@ -5,17 +5,42 @@
     "eyebrow": "Веб-системы · базы данных · Linux-инфраструктура",
     "lead": "Создаю прикладные веб-системы для работы с данными: проектирую API, подключаю PostgreSQL и Redis, разрабатываю интерфейсы и самостоятельно разворачиваю сервисы на Linux. Около трёх лет применяю этот подход в проектах Института ядерной физики.",
     "photo": "/Photo.webp",
-    "chips": ["FastAPI · React · TypeScript", "PostgreSQL · Redis · TimescaleDB", "Linux · Nginx · systemd"],
+    "chips": [
+      "FastAPI · Rust · React · TypeScript",
+      "PostgreSQL · Redis TimeSeries · Grafana",
+      "Linux · Docker Compose · Nginx · Keycloak"
+    ],
     "stats": [
-      { "value": "~3 года", "label": "практической разработки" },
-      { "value": "Полный цикл", "label": "от API и БД до продакшена" },
-      { "value": "Рабочие данные", "label": "интерфейсы и временные ряды" }
+      {
+        "value": "~3 года",
+        "label": "практической разработки"
+      },
+      {
+        "value": "Полный цикл",
+        "label": "от API и БД до продакшена"
+      },
+      {
+        "value": "Рабочие данные",
+        "label": "интерфейсы и временные ряды"
+      }
     ],
     "facts": [
-      { "label": "Локация", "value": "Новосибирск" },
-      { "label": "Опыт", "value": "~3 года · ИЯФ" },
-      { "label": "Основной стек", "value": "Python · React · PostgreSQL" },
-      { "label": "Инфраструктура", "value": "Linux · Nginx · systemd" }
+      {
+        "label": "Город",
+        "value": "Новосибирск"
+      },
+      {
+        "label": "Опыт",
+        "value": "~3 года · ИЯФ СО РАН"
+      },
+      {
+        "label": "Основной стек",
+        "value": "Python · Rust · React · PostgreSQL"
+      },
+      {
+        "label": "Инфраструктура",
+        "value": "Linux · Docker · Nginx · Keycloak"
+      }
     ]
   },
   "aboutTitle": "Разработка, которая доходит до продакшена",
@@ -24,9 +49,18 @@
     "Сильная сторона — целостное понимание системы: структура данных, backend, понятный интерфейс, PostgreSQL или Redis, затем Nginx, systemd, HTTPS, мониторинг и документация."
   ],
   "highlights": [
-    { "title": "Практичность", "body": "Интерфейс решает конкретную рабочую задачу без лишней сложности." },
-    { "title": "Надёжность", "body": "Валидация, контроль доступа, health-check’и, логи и восстановление." },
-    { "title": "Сопровождаемость", "body": "Конфигурация через окружение, модульный код и понятный деплой." }
+    {
+      "title": "Практичность",
+      "body": "Интерфейс решает конкретную рабочую задачу без лишней сложности."
+    },
+    {
+      "title": "Надёжность",
+      "body": "Валидация, контроль доступа, health-check’и, логи и восстановление."
+    },
+    {
+      "title": "Сопровождаемость",
+      "body": "Конфигурация через окружение, модульный код и понятный деплой."
+    }
   ],
   "experienceTitle": "Опыт работы",
   "experience": [
@@ -34,12 +68,11 @@
       "org": "Институт ядерной физики",
       "period": "~2023 — настоящее время · ~3 года",
       "bullets": [
-        "Внутренние веб-приложения для просмотра, редактирования и визуализации научных и служебных данных.",
-        "REST API на FastAPI и Flask, PostgreSQL, Redis и несколько источников данных в одном приложении.",
-        "Linux: окружения Python, сборки frontend, Nginx, systemd, HTTPS и секреты вне репозитория.",
-        "Доступ через Keycloak/OIDC, проверка JWT и роли для защищённых операций.",
-        "Сопровождение после запуска: журналы, ресурсы, Grafana, health-check’и и резервные копии.",
-        "Документация запуска и восстановления."
+        "Объединил четыре рабочих веб-инструмента ИЯФ в единую монорепозиторную платформу с общей дизайн-системой, локализацией RU/EN, темами и Keycloak SSO/RBAC.",
+        "Переписал просмотр архивных графиков с Plotly на tree-shaken ECharts (-79% трафика при первой загрузке), оптимизировал под планшеты и добавил 6 режимов анализа, включая спектр FFT.",
+        "Переписал ресендер телеметрии TCP → RedisTimeSeries на Rust (tokio, пакетный TS.MADD): память ~9× меньше (~4,1 МиБ RSS), CPU ~20–32× меньше, образ 230 МБ → 20,4 МБ, синхронизация 430 каналов быстрее в 14–24 раза.",
+        "Реализовал бэкенды на FastAPI для конфигураций PostgreSQL (чтение в LAN + редактирование по ролям Keycloak JWT) и контроллера телеметрии с дашбордами Grafana 11.4.",
+        "Продовый деплой на Linux: Docker Compose, Nginx TLS 1.2/1.3, systemd, детерминированные локальные симуляторы ВЭПП-2000, CI, бэкапы и инструкции."
       ]
     },
     {
@@ -65,55 +98,124 @@
   "projectsLead": "Рабочие и личные проекты. В каждом я отвечал за интеграцию, конфигурацию и запуск.",
   "projects": [
     {
-      "slug": "db-configs",
-      "title": "db-configs — единый интерфейс к нескольким БД",
-      "tags": ["PostgreSQL", "FastAPI", "React", "Nginx"],
-      "summary": "Пользователь выбирает источник PostgreSQL, просматривает таблицы и вносит разрешённые изменения без прямого подключения к БД.",
+      "slug": "binp-platform",
+      "title": "BINP Control Workspace — единая платформа ИЯФ",
+      "tags": [
+        "TypeScript",
+        "FastAPI",
+        "Rust",
+        "Keycloak",
+        "Docker Compose"
+      ],
+      "summary": "Единый монорепозиторий, объединивший четыре инструмента ускорительного комплекса ИЯФ: общая библиотека UI, Keycloak SSO/RBAC, локальные симуляторы и продовый стек Docker Compose с TLS 1.2/1.3.",
       "bullets": [
-        "Маршрутизация запросов к нескольким PostgreSQL-базам по конфигурации.",
-        "Серверные сессии и откат последних изменений в рамках сессии.",
-        "OIDC через Keycloak, проверка JWT и доступ по ролям.",
-        "React SPA и FastAPI, Uvicorn, systemd и Nginx."
+        "Единый портал-лаунчер со статусами сервисов и синхронизацией языка RU/EN и темы между поддоменами.",
+        "Общая дизайн-система @binp/ui и единая авторизация Keycloak JWT RBAC (@binp/auth и Python shared-auth).",
+        "Детерминированные симуляторы архива ВЭПП-2000 и TCP-телеметрии для автономной разработки и CI.",
+        "Самодостаточный продовый комплект Docker Compose с Nginx TLS 1.2/1.3 и инструментами внутреннего CA."
       ],
       "screenshots": [
-        { "src": "/screenshots/db-configs-list.webp", "alt": "Просмотр таблиц", "caption": "Просмотр данных из PostgreSQL" },
-        { "src": "/screenshots/db-configs-edit.webp", "alt": "Редактирование", "caption": "Редактирование и сессия" }
+        {
+          "src": "/screenshots/binp-portal.webp",
+          "alt": "Портал BINP Control Workspace",
+          "caption": "Единый портал инструментов ИЯФ"
+        }
       ],
       "featured": true
     },
     {
       "slug": "db-plots",
-      "title": "db-plots — визуализация данных из БД",
-      "tags": ["PostgreSQL", "React", "Plotly", "TypeScript"],
-      "summary": "Интерфейс для временных рядов из PostgreSQL: каналы, интервал и интерактивные графики Plotly.",
-      "bullets": [
-        "React, TypeScript, Redux Toolkit и типизированный слой API.",
-        "Даты, часовые пояса и выбранные диапазоны.",
-        "Адаптивный интерфейс, локализация и сборка под Nginx/subpath."
+      "title": "db-plots — архивные графики ускорителя на ECharts",
+      "tags": [
+        "ECharts",
+        "React",
+        "TypeScript",
+        "PostgreSQL"
       ],
-      "screenshots": [{ "src": "/screenshots/db-plots.webp", "alt": "Графики db-plots", "caption": "Графики по каналам" }],
+      "summary": "Быстрый просмотр временных рядов, переписанный с Plotly на tree-shaken ECharts (-79% трафика), с оптимизацией под планшеты и 6 режимами анализа.",
+      "bullets": [
+        "Передача JS+CSS при первой загрузке снижена на 79% (~1 727 КБ → ~358 КБ gzip), адаптивное прореживание и ограничение DPR для планшетов.",
+        "Компактный интерфейс под Full HD, дерево и сквозной поиск по 3 300+ каналам, обмен состоянием по URL и экспорт CSV/TSV.",
+        "Шесть режимов анализа: Area, Step, скользящее среднее, производная (dY/dt), нормализация (%) и спектр FFT."
+      ],
+      "screenshots": [
+        {
+          "src": "/screenshots/db-plots.webp",
+          "alt": "Многоосевой график ECharts в db-plots",
+          "caption": "Многоосевой график телеметрии на ECharts"
+        }
+      ],
+      "featured": true
+    },
+    {
+      "slug": "db-configs",
+      "title": "db-configs — конфигурации PostgreSQL",
+      "tags": [
+        "PostgreSQL",
+        "FastAPI",
+        "React",
+        "Keycloak"
+      ],
+      "summary": "Веб-браузер и защищённый редактор конфигурационных баз PostgreSQL ИЯФ (vepp2k_corrections, vepp2k_pulse, vacuum_conf) на FastAPI.",
+      "bullets": [
+        "Свободный просмотр в локальной сети с сортировкой по столбцам, фильтрацией и переходами по внешним ключам.",
+        "Редактирование через Keycloak OIDC и проверку ролей JWT, с серверными сессиями и откатом изменений.",
+        "Бэкенд переведён на FastAPI (services/configs-api) в составе единой платформы ИЯФ."
+      ],
+      "screenshots": [
+        {
+          "src": "/screenshots/db-configs-list.webp",
+          "alt": "Выбор базы данных в db-configs",
+          "caption": "Выбор базы PostgreSQL"
+        },
+        {
+          "src": "/screenshots/db-configs-edit.webp",
+          "alt": "Просмотр таблицы channels в db-configs",
+          "caption": "Просмотр таблиц конфигурации"
+        }
+      ],
       "featured": true
     },
     {
       "slug": "redis-grafana",
-      "title": "redis-grafana — сбор, хранение и мониторинг",
-      "tags": ["Redis TimeSeries", "Grafana", "Flask", "React"],
-      "summary": "Телеметрия от TCP-источника до дашбордов: бинарные сообщения сохраняются в Redis TimeSeries и показываются в Grafana.",
+      "title": "redis-grafana — ресендер на Rust и Grafana",
+      "tags": [
+        "Rust",
+        "Redis TimeSeries",
+        "Grafana",
+        "FastAPI",
+        "React"
+      ],
+      "summary": "Ресендер телеметрии TCP → RedisTimeSeries, переписанный на Rust (~9× меньше RAM, ~20–32× меньше CPU), контроллер на FastAPI с Keycloak RBAC и Grafana 11.4.",
       "bullets": [
-        "Асинхронный pipeline с очередями, backpressure и повторным подключением.",
-        "Правила агрегации Redis TimeSeries.",
-        "Flask и React контроллер каналов, конфигурации, статуса и логов."
+        "Ресендер на Rust (tokio) с пакетной записью TS.MADD: образ 230 МБ → 20,4 МБ, RSS ~4,1 МиБ, старт 430 каналов за 92–160 мс.",
+        "Горячий POST /reload, GET /health, метрики Prometheus /metrics и двухпортовые режимы TCP с автопереподключением.",
+        "Контроллер на FastAPI и React для 430 каналов, правил хранения, бэкапов и дашбордов Grafana 11.4."
       ],
       "screenshots": [
-        { "src": "/screenshots/redis-grafana-ui.webp", "alt": "Контроллер", "caption": "Настройка каналов" },
-        { "src": "/screenshots/redis-grafana-dash.webp", "alt": "Дашборд Grafana", "caption": "Дашборд в Grafana" }
+        {
+          "src": "/screenshots/redis-grafana-ui.webp",
+          "alt": "Контроллер телеметрии ИЯФ",
+          "caption": "Контроллер хранения (430 каналов)"
+        },
+        {
+          "src": "/screenshots/redis-grafana-dash.webp",
+          "alt": "Дашборд телеметрии Grafana 11.4",
+          "caption": "Живая телеметрия в Grafana 11.4"
+        }
       ],
       "featured": true
     },
     {
       "slug": "materials-tracker",
       "title": "materials-tracker — учёт материалов для Exomaterial (фриланс)",
-      "tags": ["Фриланс", "Next.js", "PostgreSQL", "Drizzle", "Docker Compose"],
+      "tags": [
+        "Фриланс",
+        "Next.js",
+        "PostgreSQL",
+        "Drizzle",
+        "Docker Compose"
+      ],
       "summary": "Фриланс-проект для компании Exomaterial: внутренняя веб-система учёта материалов на производстве. Остатки по местам хранения считаются автоматически, а список «Требуется закупка» всегда актуален — без Excel и бумажных журналов.",
       "bullets": [
         "Поступления, списания и перемещения выполняются в транзакциях; остаток не уходит в минус, даже если работают несколько человек одновременно.",
@@ -122,7 +224,11 @@
         "Одно приложение на Next.js с PostgreSQL 16 и Drizzle, развёртывание через Docker Compose и опциональный nginx с HTTPS на собственном сервере заказчика."
       ],
       "screenshots": [
-        { "src": "/screenshots/materials-tracker-materials.webp", "alt": "Каталог материалов в Exomaterial", "caption": "Каталог материалов" },
+        {
+          "src": "/screenshots/materials-tracker-materials.webp",
+          "alt": "Каталог материалов в Exomaterial",
+          "caption": "Каталог материалов"
+        },
         {
           "src": "/screenshots/materials-tracker-purchase-list.webp",
           "alt": "Список «Требуется закупка» в Exomaterial",
@@ -134,38 +240,129 @@
     {
       "slug": "keycloak",
       "title": "Keycloak — доступ",
-      "tags": ["IAM", "Keycloak"],
+      "tags": [
+        "IAM",
+        "Keycloak"
+      ],
       "summary": "Realms, клиенты и роли. OIDC в приложениях: keycloak-js на фронтенде и проверка JWT с ролями на API.",
       "bullets": [],
-      "screenshots": [{ "src": "/screenshots/keycloak.webp", "alt": "Админка Keycloak", "caption": "Админка" }],
+      "screenshots": [
+        {
+          "src": "/screenshots/keycloak.webp",
+          "alt": "Админка Keycloak",
+          "caption": "Админка"
+        }
+      ],
       "featured": false
     }
   ],
   "opsTitle": "Инфраструктура и эксплуатация",
   "opsLead": "Готовлю Linux-серверы и сопровождаю приложения после запуска.",
   "ops": [
-    { "title": "База Linux", "bullets": ["Debian/Ubuntu: пакеты и каталоги", "Пользователи, sudo, права и SSH-ключи", "Диски, журналы и ротация", "Cron и systemd timers"] },
+    {
+      "title": "База Linux",
+      "bullets": [
+        "Debian/Ubuntu: пакеты и каталоги",
+        "Пользователи, sudo, права и SSH-ключи",
+        "Диски, журналы и ротация",
+        "Cron и systemd timers"
+      ]
+    },
     {
       "title": "Сеть и безопасность",
-      "bullets": ["Минимальный набор открытых портов", "Nginx и Caddy", "TLS-сертификаты", "Секреты в окружении и отдельные пользователи сервисов"]
+      "bullets": [
+        "Минимальный набор открытых портов",
+        "Nginx и Caddy",
+        "TLS-сертификаты",
+        "Секреты в окружении и отдельные пользователи сервисов"
+      ]
     },
-    { "title": "Сервисы и данные", "bullets": ["systemd и journalctl", "PostgreSQL, Redis и TimescaleDB", "Python venv, Uvicorn и Hypercorn", "Сборка frontend через Vite/pnpm"] },
-    { "title": "Эксплуатация", "bullets": ["Health-check’и, логи, память и диск", "Резервные копии", "Grafana и временные ряды", "Инструкции по запуску и сбоям"] }
+    {
+      "title": "Сервисы и данные",
+      "bullets": [
+        "systemd и journalctl",
+        "PostgreSQL, Redis и TimescaleDB",
+        "Python venv, Uvicorn и Hypercorn",
+        "Сборка frontend через Vite/pnpm"
+      ]
+    },
+    {
+      "title": "Эксплуатация",
+      "bullets": [
+        "Health-check’и, логи, память и диск",
+        "Резервные копии",
+        "Grafana и временные ряды",
+        "Инструкции по запуску и сбоям"
+      ]
+    }
   ],
   "skillsTitle": "Навыки",
   "skillsLead": "Технологии сгруппированы по задачам, в которых я их применял.",
   "skills": {
-    "Backend": ["Python", "Go", "Node.js", "FastAPI", "Flask", "Express", "REST", "JWT"],
-    "Базы данных": ["PostgreSQL", "Redis", "Redis TimeSeries", "TimescaleDB", "SQL", "pgx"],
-    "Frontend": ["React", "TypeScript", "Vite", "Tailwind", "SvelteKit", "Plotly"],
-    "Linux": ["Nginx", "Caddy", "systemd", "SSH", "OCI", "Docker Compose", "Keycloak", "Grafana"],
-    "Встроенные системы": ["ESP32", "C++", "LVGL", "PlatformIO"],
-    "C++ и desktop": ["C++20", "CMake", "Vulkan", "Asio", "FFmpeg"]
+    "Backend": [
+      "Python",
+      "Rust",
+      "Go",
+      "Node.js",
+      "FastAPI",
+      "Tokio",
+      "REST",
+      "JWT"
+    ],
+    "Базы данных": [
+      "PostgreSQL",
+      "Redis",
+      "Redis TimeSeries",
+      "TimescaleDB",
+      "SQL",
+      "pgx"
+    ],
+    "Frontend": [
+      "React",
+      "TypeScript",
+      "Vite",
+      "Tailwind",
+      "ECharts",
+      "SvelteKit"
+    ],
+    "Linux": [
+      "Nginx",
+      "Caddy",
+      "systemd",
+      "SSH",
+      "OCI",
+      "Docker Compose",
+      "Keycloak",
+      "Grafana"
+    ],
+    "Встроенные системы": [
+      "ESP32",
+      "C++",
+      "LVGL",
+      "PlatformIO"
+    ],
+    "C++ и desktop": [
+      "C++20",
+      "CMake",
+      "Vulkan",
+      "Asio",
+      "FFmpeg"
+    ]
   },
   "contactsTitle": "Контакты",
   "contactsLead": "Для быстрого сообщения — Telegram, для подробного описания — email.",
   "contacts": [
-    { "label": "Telegram", "value": "@mapagmataas", "href": "https://t.me/mapagmataas", "hint": "Ответ обычно быстрее" },
-    { "label": "Email", "value": "me@ma.cyou", "href": "mailto:me@ma.cyou", "hint": "Для подробных описаний" }
+    {
+      "label": "Telegram",
+      "value": "@mapagmataas",
+      "href": "https://t.me/mapagmataas",
+      "hint": "Ответ обычно быстрее"
+    },
+    {
+      "label": "Email",
+      "value": "me@ma.cyou",
+      "href": "mailto:me@ma.cyou",
+      "hint": "Для подробных описаний"
+    }
   ]
 }

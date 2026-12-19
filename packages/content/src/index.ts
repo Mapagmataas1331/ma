@@ -1,10 +1,12 @@
 import { parseFrontMatter } from './frontmatter'
 import {
+  projectCategories,
   projectDetailSchema,
   projectSchema,
   resumeSchema,
   socialsSchema,
   type Project,
+  type ProjectCategory,
   type ProjectDetail,
   type ProjectImage,
   type ProjectLink,
@@ -72,6 +74,6 @@ export function loadProjectDetail(slug: string): Promise<ProjectDetail | null> {
   return pending
 }
 
-export { projectDetailSchema, projectSchema, resumeSchema, socialsSchema }
+export { projectCategories, projectDetailSchema, projectSchema, resumeSchema, socialsSchema }
 export { projectSlugs } from './slugs'
-export type { Project, ProjectDetail, ProjectImage, ProjectLink, Resume, Social }
+export type { Project, ProjectCategory, ProjectDetail, ProjectImage, ProjectLink, Resume, Social }

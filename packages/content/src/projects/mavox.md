@@ -10,6 +10,7 @@ tags:
   - WASM
 year: 2026
 status: active
+category: games
 context: own
 featured: true
 summary: Voxel sandbox engine in Rust with a wgpu/Vulkan renderer, authoritative QUIC server, spherical worlds, and WASM game-mode packages.

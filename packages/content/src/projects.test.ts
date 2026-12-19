@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { loadProjectDetail, loadProjects, loadResume, projectSlugs, type ProjectImage } from './index'
+import { loadProjectDetail, loadProjects, loadResume, projectCategories, projectSlugs, type ProjectImage } from './index'
 
 const publicDir = new URL('../../../apps/projects/public', import.meta.url)
 
@@ -19,6 +19,12 @@ function webpSize(file: URL): [number, number] {
 
 describe('project pages', () => {
   const projects = loadProjects()
+
+  it('assigns every project to a known category', () => {
+    for (const project of projects) {
+      expect(projectCategories).toContain(project.category)
+    }
+  })
 
   it('keeps the slug list in sync with the Markdown files', () => {
     expect([...projectSlugs].sort()).toEqual(projects.map((project) => project.slug).sort())

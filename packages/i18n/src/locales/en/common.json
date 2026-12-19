@@ -457,5 +457,11 @@
   "copyKeyFromDevice": "Copy key from another device",
   "syncNow": "Sync now",
   "syncStarted": "Syncing with {count} of your devices…",
-  "syncNoPeers": "None of your other devices is online. Open the chat there and try again."
+  "syncNoPeers": "None of your other devices is online. Open the chat there and try again.",
+  "filterByCategory": "Filter by category",
+  "projectCategory_work": "Work",
+  "projectCategory_apps": "Apps",
+  "projectCategory_games": "Games & engines",
+  "projectCategory_infra": "Infrastructure",
+  "projectsCategoryEmpty": "No projects match these filters. Clear the filters to see everything."
 }

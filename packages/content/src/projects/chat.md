@@ -9,6 +9,7 @@ tags:
   - libsodium
 year: 2026
 status: active
+category: apps
 context: own
 featured: true
 summary: Invite-only messenger for direct and small group chats. Messages and files are encrypted in the browser before they leave the device.

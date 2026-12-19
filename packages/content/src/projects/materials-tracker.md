@@ -9,6 +9,7 @@ tags:
   - Docker
 year: 2026
 status: active
+category: work
 context: freelance
 client: Exomaterial
 featured: true

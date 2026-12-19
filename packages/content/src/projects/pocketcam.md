@@ -9,6 +9,7 @@ tags:
   - H.264
 year: 2026
 status: active
+category: apps
 context: own
 featured: true
 summary: Turns a phone browser into a Windows webcam on the same Wi-Fi, with nothing to install on the phone.

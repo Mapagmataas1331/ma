@@ -5,17 +5,42 @@
     "eyebrow": "Web systems · databases · Linux infrastructure",
     "lead": "I build applied web systems for working with data: APIs, PostgreSQL and Redis, interfaces, and the Linux servers they run on. I have used this approach for about three years at the Budker Institute of Nuclear Physics.",
     "photo": "/Photo.webp",
-    "chips": ["FastAPI · React · TypeScript", "PostgreSQL · Redis · TimescaleDB", "Linux · Nginx · systemd"],
+    "chips": [
+      "FastAPI · Rust · React · TypeScript",
+      "PostgreSQL · Redis TimeSeries · Grafana",
+      "Linux · Docker Compose · Nginx · Keycloak"
+    ],
     "stats": [
-      { "value": "~3 years", "label": "of practical development" },
-      { "value": "Full cycle", "label": "from API and database to production" },
-      { "value": "Working data", "label": "interfaces and time series" }
+      {
+        "value": "~3 years",
+        "label": "of practical development"
+      },
+      {
+        "value": "Full cycle",
+        "label": "from API and database to production"
+      },
+      {
+        "value": "Working data",
+        "label": "interfaces and time series"
+      }
     ],
     "facts": [
-      { "label": "Location", "value": "Novosibirsk" },
-      { "label": "Experience", "value": "~3 years · BINP" },
-      { "label": "Main stack", "value": "Python · React · PostgreSQL" },
-      { "label": "Infrastructure", "value": "Linux · Nginx · systemd" }
+      {
+        "label": "Location",
+        "value": "Novosibirsk"
+      },
+      {
+        "label": "Experience",
+        "value": "~3 years · BINP"
+      },
+      {
+        "label": "Main stack",
+        "value": "Python · Rust · React · PostgreSQL"
+      },
+      {
+        "label": "Infrastructure",
+        "value": "Linux · Docker · Nginx · Keycloak"
+      }
     ]
   },
   "aboutTitle": "Software that reaches production",
@@ -24,9 +49,18 @@
     "The useful part is seeing the whole system: data shape, backend, a clear interface, PostgreSQL or Redis, then Nginx, systemd, HTTPS, monitoring, and notes for the next person who has to run it."
   ],
   "highlights": [
-    { "title": "Practical", "body": "The interface solves a concrete job without extra machinery." },
-    { "title": "Reliable", "body": "Validation, access control, health checks, logs, and recovery." },
-    { "title": "Maintainable", "body": "Environment configuration, modular code, and a deployment that can be repeated." }
+    {
+      "title": "Practical",
+      "body": "The interface solves a concrete job without extra machinery."
+    },
+    {
+      "title": "Reliable",
+      "body": "Validation, access control, health checks, logs, and recovery."
+    },
+    {
+      "title": "Maintainable",
+      "body": "Environment configuration, modular code, and a deployment that can be repeated."
+    }
   ],
   "experienceTitle": "Experience",
   "experience": [
@@ -34,12 +68,11 @@
       "org": "Budker Institute of Nuclear Physics",
       "period": "~2023 — present · ~3 years",
       "bullets": [
-        "Internal web applications for viewing, editing, and visualizing scientific and operational data.",
-        "REST APIs on FastAPI and Flask, with PostgreSQL, Redis, and several data sources in one application.",
-        "Linux deployment: Python environments, frontend builds, Nginx, systemd, HTTPS, and configuration kept out of the repo.",
-        "Access through Keycloak/OIDC, JWT checks, and roles for protected operations.",
-        "After launch: logs, resource checks, Grafana, health checks, and backups.",
-        "Runbooks so a service can be updated and restored without reading the project from scratch."
+        "Consolidated four BINP accelerator web tools into one monorepo platform with a shared UI system, RU/EN localization, light/dark themes, and Keycloak SSO/RBAC.",
+        "Rewrote the time-series archive plotter from Plotly to tree-shaken ECharts (-79% first-load JS+CSS transfer), tuned for tablets and extended with 6 analysis modes including FFT spectrum.",
+        "Rewrote the TCP-to-RedisTimeSeries telemetry resender in Rust (tokio, multiplexed TS.MADD), cutting RAM ~9× (~4.1 MiB RSS), CPU ~20–32×, Docker image 230 MB → 20.4 MB, and 430-channel schema sync 14–24×.",
+        "Built FastAPI services for PostgreSQL configuration editing (open LAN read-only + Keycloak JWT RBAC) and Redis telemetry control paired with Grafana 11.4 dashboards.",
+        "Linux and production deployment: Docker Compose, Nginx TLS 1.2/1.3, systemd, deterministic local VEPP-2000 simulators, CI, backups, and runbooks."
       ]
     },
     {
@@ -65,55 +98,124 @@
   "projectsLead": "Work and personal projects. In each one I owned the integration, configuration, and the environment they run in.",
   "projects": [
     {
-      "slug": "db-configs",
-      "title": "db-configs — one interface for several databases",
-      "tags": ["PostgreSQL", "FastAPI", "React", "Nginx"],
-      "summary": "A workspace where a user picks a PostgreSQL source, browses tables, and makes allowed edits without a direct database connection.",
+      "slug": "binp-platform",
+      "title": "BINP Control Workspace — unified accelerator platform",
+      "tags": [
+        "TypeScript",
+        "FastAPI",
+        "Rust",
+        "Keycloak",
+        "Docker Compose"
+      ],
+      "summary": "Consolidated four separate BINP accelerator tools into one monorepo with a shared UI library, Keycloak SSO/RBAC, deterministic local simulators, and TLS 1.2/1.3 Docker Compose deployment.",
       "bullets": [
-        "Requests are routed to several PostgreSQL databases from configuration.",
-        "Server sessions and rollback of the latest changes in that session.",
-        "OIDC via Keycloak, JWT checks, and role-based access.",
-        "React SPA and FastAPI, started with Uvicorn, systemd, and Nginx."
+        "Unified Portal launcher with live status and shared RU/EN and light/dark theme preferences across subdomains.",
+        "Shared @binp/ui design system and @binp/auth + Python shared-auth Keycloak JWT RBAC.",
+        "Deterministic VEPP-2000 archive and TCP telemetry simulators for offline development and CI.",
+        "Self-contained production Docker Compose kit with Nginx TLS 1.2/1.3 and internal CA tooling."
       ],
       "screenshots": [
-        { "src": "/screenshots/db-configs-list.webp", "alt": "db-configs table view", "caption": "Browsing PostgreSQL data" },
-        { "src": "/screenshots/db-configs-edit.webp", "alt": "db-configs edit mode", "caption": "Editing and session" }
+        {
+          "src": "/screenshots/binp-portal.webp",
+          "alt": "BINP Control Workspace portal",
+          "caption": "Unified BINP workspace launcher"
+        }
       ],
       "featured": true
     },
     {
       "slug": "db-plots",
-      "title": "db-plots — charts from the database",
-      "tags": ["PostgreSQL", "React", "Plotly", "TypeScript"],
-      "summary": "An interface for time series in PostgreSQL: pick channels and a range, compare them on Plotly charts.",
-      "bullets": [
-        "React, TypeScript, Redux Toolkit, and a typed API layer.",
-        "Dates, time zones, and selected ranges.",
-        "Responsive UI, localization, and a build for an Nginx subpath."
+      "title": "db-plots — ECharts accelerator archive plotter",
+      "tags": [
+        "ECharts",
+        "React",
+        "TypeScript",
+        "PostgreSQL"
       ],
-      "screenshots": [{ "src": "/screenshots/db-plots.webp", "alt": "db-plots charts", "caption": "Charts by channel" }],
+      "summary": "High-performance time-series archive plotter rewritten from Plotly to tree-shaken ECharts (-79% wire transfer), tuned for tablets with 6 analysis modes.",
+      "bullets": [
+        "Cut first-load JS+CSS wire transfer by 79% (~1,727 KB raw → ~358 KB gzipped) with capped DPR and adaptive downsampling.",
+        "Compact Full-HD workspace with Tree + All-channels search across 3,300+ channels, URL state sharing, and CSV/TSV export.",
+        "Six analysis modes: Area, Step, Moving Average, Derivative (dY/dt), Normalized %, and FFT Spectrum."
+      ],
+      "screenshots": [
+        {
+          "src": "/screenshots/db-plots.webp",
+          "alt": "db-plots multi-axis ECharts workspace",
+          "caption": "Multi-axis ECharts telemetry plot"
+        }
+      ],
+      "featured": true
+    },
+    {
+      "slug": "db-configs",
+      "title": "db-configs — PostgreSQL configuration workspace",
+      "tags": [
+        "PostgreSQL",
+        "FastAPI",
+        "React",
+        "Keycloak"
+      ],
+      "summary": "Web browser and guarded editor for BINP PostgreSQL configuration databases (vepp2k_corrections, vepp2k_pulse, vacuum_conf) on FastAPI.",
+      "bullets": [
+        "Open read-only browsing on LAN with multi-column sorting, filtering, and foreign-key navigation.",
+        "Keycloak OIDC and JWT role checks for editing, backed by server-side sessions and rollback.",
+        "Migrated backend to FastAPI (services/configs-api) under the unified BINP workspace."
+      ],
+      "screenshots": [
+        {
+          "src": "/screenshots/db-configs-list.webp",
+          "alt": "db-configs database selector",
+          "caption": "Selecting a PostgreSQL database"
+        },
+        {
+          "src": "/screenshots/db-configs-edit.webp",
+          "alt": "db-configs channels table view",
+          "caption": "Browsing configuration tables"
+        }
+      ],
       "featured": true
     },
     {
       "slug": "redis-grafana",
-      "title": "redis-grafana — collect, store, watch",
-      "tags": ["Redis TimeSeries", "Grafana", "Flask", "React"],
-      "summary": "Telemetry from a TCP source to dashboards: binary messages are decoded, stored in Redis TimeSeries, and shown in Grafana.",
+      "title": "redis-grafana — Rust telemetry pipeline & Grafana",
+      "tags": [
+        "Rust",
+        "Redis TimeSeries",
+        "Grafana",
+        "FastAPI",
+        "React"
+      ],
+      "summary": "TCP-to-RedisTimeSeries telemetry resender rewritten in Rust (~9× less RAM, ~20–32× less CPU), FastAPI channel controller with Keycloak RBAC, and Grafana 11.4.",
       "bullets": [
-        "Async pipeline with queues, backpressure, and reconnects.",
-        "Redis TimeSeries aggregation rules for several retention windows.",
-        "Flask and React controller for channels, configuration, status, and logs."
+        "Rust (tokio) resender with multiplexed TS.MADD batching: Docker image 230 MB → 20.4 MB, RSS ~4.1 MiB, 430-channel startup sync 92–160 ms.",
+        "Hot POST /reload, GET /health, Prometheus /metrics, and dual-port TCP modes with auto-reconnect.",
+        "FastAPI and React Telemetry Controller for 430 channels, retention rules, backups, and Grafana 11.4 dashboards."
       ],
       "screenshots": [
-        { "src": "/screenshots/redis-grafana-ui.webp", "alt": "redis-grafana controller", "caption": "Channel setup" },
-        { "src": "/screenshots/redis-grafana-dash.webp", "alt": "Grafana dashboard", "caption": "Grafana dashboard" }
+        {
+          "src": "/screenshots/redis-grafana-ui.webp",
+          "alt": "BINP Telemetry Controller",
+          "caption": "Channel retention controller (430 channels)"
+        },
+        {
+          "src": "/screenshots/redis-grafana-dash.webp",
+          "alt": "Grafana 11.4 telemetry dashboard",
+          "caption": "Grafana 11.4 live telemetry"
+        }
       ],
       "featured": true
     },
     {
       "slug": "materials-tracker",
       "title": "materials-tracker — materials accounting for Exomaterial (freelance)",
-      "tags": ["Freelance", "Next.js", "PostgreSQL", "Drizzle", "Docker Compose"],
+      "tags": [
+        "Freelance",
+        "Next.js",
+        "PostgreSQL",
+        "Drizzle",
+        "Docker Compose"
+      ],
       "summary": "Freelance project for Exomaterial: an internal web system for tracking materials in production. Stock per storage location is calculated automatically, and the purchase list stays current without Excel or paper logs.",
       "bullets": [
         "Receipts, issues and transfers run in database transactions, and stock can't go below zero even when several people work at once.",
@@ -122,52 +224,145 @@
         "One Next.js app with PostgreSQL 16 and Drizzle, deployed with Docker Compose and an optional nginx HTTPS proxy on the client's own server."
       ],
       "screenshots": [
-        { "src": "/screenshots/materials-tracker-materials.webp", "alt": "Materials catalogue in Exomaterial", "caption": "Materials catalogue" },
-        { "src": "/screenshots/materials-tracker-purchase-list.webp", "alt": "Needs-purchasing list in Exomaterial", "caption": "Needs purchasing, built automatically" }
+        {
+          "src": "/screenshots/materials-tracker-materials.webp",
+          "alt": "Materials catalogue in Exomaterial",
+          "caption": "Materials catalogue"
+        },
+        {
+          "src": "/screenshots/materials-tracker-purchase-list.webp",
+          "alt": "Needs-purchasing list in Exomaterial",
+          "caption": "Needs purchasing, built automatically"
+        }
       ],
       "featured": true
     },
     {
       "slug": "keycloak",
       "title": "Keycloak — access deployment",
-      "tags": ["IAM", "Keycloak"],
+      "tags": [
+        "IAM",
+        "Keycloak"
+      ],
       "summary": "Realms, clients, and roles, then OIDC in the apps: keycloak-js on the frontend and JWT role checks on the API.",
       "bullets": [],
-      "screenshots": [{ "src": "/screenshots/keycloak.webp", "alt": "Keycloak admin", "caption": "Admin console" }],
+      "screenshots": [
+        {
+          "src": "/screenshots/keycloak.webp",
+          "alt": "Keycloak admin",
+          "caption": "Admin console"
+        }
+      ],
       "featured": false
     }
   ],
   "opsTitle": "Infrastructure",
   "opsLead": "I prepare Linux servers and keep applications running after launch.",
   "ops": [
-    { "title": "Linux base", "bullets": ["Debian and Ubuntu packages and layout", "Users, sudo, permissions, SSH keys", "Disks, logs, and rotation", "Cron and systemd timers"] },
+    {
+      "title": "Linux base",
+      "bullets": [
+        "Debian and Ubuntu packages and layout",
+        "Users, sudo, permissions, SSH keys",
+        "Disks, logs, and rotation",
+        "Cron and systemd timers"
+      ]
+    },
     {
       "title": "Network and security",
-      "bullets": ["Only the ports that are needed", "Nginx and Caddy for SPAs and APIs", "TLS certificates", "Secrets in the environment, dedicated service users"]
+      "bullets": [
+        "Only the ports that are needed",
+        "Nginx and Caddy for SPAs and APIs",
+        "TLS certificates",
+        "Secrets in the environment, dedicated service users"
+      ]
     },
     {
       "title": "Services and data",
-      "bullets": ["systemd restart policy and journalctl", "PostgreSQL, Redis, TimescaleDB", "Python venv, Uvicorn, Hypercorn", "Vite and pnpm frontend builds"]
+      "bullets": [
+        "systemd restart policy and journalctl",
+        "PostgreSQL, Redis, TimescaleDB",
+        "Python venv, Uvicorn, Hypercorn",
+        "Vite and pnpm frontend builds"
+      ]
     },
     {
       "title": "Operations",
-      "bullets": ["Health checks, logs, memory, and disk", "Backups of data and configuration", "Grafana and time series", "Notes for start, update, and failure"]
+      "bullets": [
+        "Health checks, logs, memory, and disk",
+        "Backups of data and configuration",
+        "Grafana and time series",
+        "Notes for start, update, and failure"
+      ]
     }
   ],
   "skillsTitle": "Skills",
   "skillsLead": "Grouped by the jobs I have actually used them for.",
   "skills": {
-    "Backend": ["Python", "Go", "Node.js", "FastAPI", "Flask", "Express", "REST", "JWT"],
-    "Databases": ["PostgreSQL", "Redis", "Redis TimeSeries", "TimescaleDB", "SQL", "pgx"],
-    "Frontend": ["React", "TypeScript", "Vite", "Tailwind", "SvelteKit", "Plotly"],
-    "Linux": ["Nginx", "Caddy", "systemd", "SSH", "OCI", "Docker Compose", "Keycloak", "Grafana"],
-    "Embedded": ["ESP32", "C++", "LVGL", "PlatformIO"],
-    "C++ and desktop": ["C++20", "CMake", "Vulkan", "Asio", "FFmpeg"]
+    "Backend": [
+      "Python",
+      "Rust",
+      "Go",
+      "Node.js",
+      "FastAPI",
+      "Tokio",
+      "REST",
+      "JWT"
+    ],
+    "Databases": [
+      "PostgreSQL",
+      "Redis",
+      "Redis TimeSeries",
+      "TimescaleDB",
+      "SQL",
+      "pgx"
+    ],
+    "Frontend": [
+      "React",
+      "TypeScript",
+      "Vite",
+      "Tailwind",
+      "ECharts",
+      "SvelteKit"
+    ],
+    "Linux": [
+      "Nginx",
+      "Caddy",
+      "systemd",
+      "SSH",
+      "OCI",
+      "Docker Compose",
+      "Keycloak",
+      "Grafana"
+    ],
+    "Embedded": [
+      "ESP32",
+      "C++",
+      "LVGL",
+      "PlatformIO"
+    ],
+    "C++ and desktop": [
+      "C++20",
+      "CMake",
+      "Vulkan",
+      "Asio",
+      "FFmpeg"
+    ]
   },
   "contactsTitle": "Contact",
   "contactsLead": "Telegram is faster. Email is better when the description is long.",
   "contacts": [
-    { "label": "Telegram", "value": "@mapagmataas", "href": "https://t.me/mapagmataas", "hint": "Usually the faster reply" },
-    { "label": "Email", "value": "me@ma.cyou", "href": "mailto:me@ma.cyou", "hint": "For a longer description" }
+    {
+      "label": "Telegram",
+      "value": "@mapagmataas",
+      "href": "https://t.me/mapagmataas",
+      "hint": "Usually the faster reply"
+    },
+    {
+      "label": "Email",
+      "value": "me@ma.cyou",
+      "href": "mailto:me@ma.cyou",
+      "hint": "For a longer description"
+    }
   ]
 }

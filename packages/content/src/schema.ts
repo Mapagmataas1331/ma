@@ -90,6 +90,9 @@ export const projectLinkSchema = z.object({
  * What the list, the detail hero, the gallery and the prev/next links need. It ships in the first
  * load, so it stays small: the long text, features and stack live in `projectDetailSchema`.
  */
+export const projectCategories = ['work', 'apps', 'games', 'infra'] as const
+export type ProjectCategory = (typeof projectCategories)[number]
+
 export const projectSchema = z.object({
   slug: z.string(),
   title: z.string(),
@@ -97,6 +100,8 @@ export const projectSchema = z.object({
   year: z.number(),
   status: z.enum(['active', 'archived', 'personal']),
   /** Who it was built for: an employer (`work`), a freelance client (`freelance`, see `client`) or myself (`own`). */
+  /** High-level grouping shown on projects.ma.cyou. */
+  category: z.enum(projectCategories),
   context: z.enum(['work', 'freelance', 'own']).default('own'),
   /** The client's name for freelance work, shown next to the label. */
   client: z.string().default(''),
