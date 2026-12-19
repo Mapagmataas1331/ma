@@ -18,10 +18,15 @@ const commonLoaders: Record<Lang, () => Promise<{ default: ResourceKey }>> = {
   ru: () => import('./locales/ru/common.json'),
 }
 
+export function isRuPath(pathname: string): boolean {
+  return pathname === '/ru' || pathname.startsWith('/ru/')
+}
+
 export function detectLanguage(): Lang {
   if (typeof window === 'undefined') return 'en'
   const query = new URLSearchParams(window.location.search).get('lang')
   if (query === 'en' || query === 'ru') return query
+  if (isRuPath(window.location.pathname)) return 'ru'
   const stored = readSharedPref(KEY)
   if (stored === 'en' || stored === 'ru') return stored
   return window.navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en'
@@ -93,4 +98,4 @@ export async function createI18n(extra: NamespaceBundle = {}) {
 }
 
 export { LanguageSwitch } from './language-switch'
-export { i18n }
+export { default as i18n } from 'i18next'

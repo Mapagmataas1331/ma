@@ -1,11 +1,11 @@
-import { createI18n, LanguageSwitch } from '@ma/i18n'
+import { createI18n, isRuPath, LanguageSwitch } from '@ma/i18n'
 import { AppShell, type SiteLink } from '@ma/ui/shell'
 import { SkyBackdrop } from '@ma/ui/sky-backdrop'
 import { ThemeProvider } from '@ma/ui/theme'
 import { StrictMode, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, RouterProvider, useLocation } from 'react-router'
 import { loadProjects } from '@ma/content'
 import { DetailPage } from './routes/detail'
 import { ListPage } from './routes/list'
@@ -30,6 +30,8 @@ function useSites(current: '@' | 'me' | 'projects' | 'chat'): SiteLink[] {
 
 function Shell({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation('common')
+  const { pathname } = useLocation()
+  const prefix = isRuPath(pathname) ? '/ru' : ''
   const sites = useSites('projects')
   const ru = i18n.language.startsWith('ru')
   const projects = loadProjects()
@@ -40,11 +42,11 @@ function Shell({ children }: { children: ReactNode }) {
       actions={<LanguageSwitch />}
       commandItems={[
         ...sites.map((site) => ({ id: `site-${site.short}`, label: site.label, onSelect: () => window.location.assign(site.href) })),
-        { id: 'all', label: t('all'), onSelect: () => window.location.assign('/') },
+        { id: 'all', label: t('all'), onSelect: () => window.location.assign(`${prefix}/`) },
         ...projects.map((project) => ({
           id: project.slug,
           label: ru && project.titleRu ? project.titleRu : project.title,
-          onSelect: () => window.location.assign(`/p/${project.slug}`),
+          onSelect: () => window.location.assign(`${prefix}/p/${project.slug}`),
         })),
       ]}
     >
@@ -64,7 +66,31 @@ const router = createBrowserRouter([
     ),
   },
   {
+    path: '/ru',
+    element: (
+      <Shell>
+        <ListPage />
+      </Shell>
+    ),
+  },
+  {
+    path: '/ru/',
+    element: (
+      <Shell>
+        <ListPage />
+      </Shell>
+    ),
+  },
+  {
     path: '/p/:slug',
+    element: (
+      <Shell>
+        <DetailPage />
+      </Shell>
+    ),
+  },
+  {
+    path: '/ru/p/:slug',
     element: (
       <Shell>
         <DetailPage />

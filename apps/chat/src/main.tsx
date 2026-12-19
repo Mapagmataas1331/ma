@@ -47,7 +47,11 @@ function Shell() {
   )
 }
 
-const router = createBrowserRouter([{ path: '/', element: <Shell /> }])
+const router = createBrowserRouter([
+  { path: '/', element: <Shell /> },
+  { path: '/ru', element: <Shell /> },
+  { path: '/ru/', element: <Shell /> },
+])
 const root = document.getElementById('root')
 if (!root) throw new Error('root missing')
 

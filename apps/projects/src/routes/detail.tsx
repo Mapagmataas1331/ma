@@ -1,8 +1,9 @@
 import { loadProjectDetail, loadProjects, peekProjectDetail, type Project, type ProjectDetail, type ProjectLink } from '@ma/content'
+import { isRuPath } from '@ma/i18n'
 import { EmptyState } from '@ma/ui/layout'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { projectTitle, usePageHead } from '../head'
 import { Gallery } from './gallery'
 import { ArrowUpRight, ChevronLeft, ChevronRight, DocIcon, DownloadIcon, GithubIcon } from './media'
@@ -26,6 +27,8 @@ const linkIcon: Record<ProjectLink['kind'], (props: { className?: string }) => R
 
 export function DetailPage() {
   const { t, i18n } = useTranslation('common')
+  const { pathname } = useLocation()
+  const prefix = isRuPath(pathname) ? '/ru' : ''
   const ru = i18n.language.startsWith('ru')
   const { slug } = useParams()
   const projects = useMemo(() => loadProjects(), [])
@@ -56,7 +59,7 @@ export function DetailPage() {
     // the router keeps the old scroll position on client-side navigation; prev/next should start at the top
     window.scrollTo({ top: 0 })
   }, [slug])
-  usePageHead(text ? projectTitle(text.title) : undefined, text?.summary, `/p/${slug ?? ''}`)
+  usePageHead(text ? projectTitle(text.title) : undefined, text?.summary, `${prefix}/p/${slug ?? ''}`)
 
   if (!project || !text) {
     return (
@@ -64,7 +67,7 @@ export function DetailPage() {
         title={t('notFound')}
         body={t('projectMissing')}
         action={
-          <Link to="/" className="ma-focusable text-sm text-accent underline-offset-2 hover:underline">
+          <Link to={`${prefix}/`} className="ma-focusable text-sm text-accent underline-offset-2 hover:underline">
             {t('allProjects')}
           </Link>
         }
@@ -75,7 +78,7 @@ export function DetailPage() {
   const next = index < projects.length - 1 ? projects[index + 1] : undefined
   return (
     <article className="project-page">
-      <Link to="/" className="ma-focusable inline-flex items-center gap-1 rounded-sm text-sm text-muted transition hover:text-fg">
+      <Link to={`${prefix}/`} className="ma-focusable inline-flex items-center gap-1 rounded-sm text-sm text-muted transition hover:text-fg">
         <span aria-hidden>←</span> {t('allProjects')}
       </Link>
 
@@ -128,8 +131,8 @@ export function DetailPage() {
       )}
 
       <nav className="project-pager" aria-label={t('projectOtherNav')}>
-        {prev ? <PagerLink project={prev} ru={ru} dir="prev" label={t('projectPrev')} /> : <span aria-hidden />}
-        {next ? <PagerLink project={next} ru={ru} dir="next" label={t('projectNext')} /> : <span aria-hidden />}
+        {prev ? <PagerLink project={prev} ru={ru} prefix={prefix} dir="prev" label={t('projectPrev')} /> : <span aria-hidden />}
+        {next ? <PagerLink project={next} ru={ru} prefix={prefix} dir="next" label={t('projectNext')} /> : <span aria-hidden />}
       </nav>
     </article>
   )
@@ -158,11 +161,11 @@ function DetailSkeleton({ label }: { label: string }) {
   )
 }
 
-function PagerLink({ project, ru, dir, label }: { project: Project; ru: boolean; dir: 'prev' | 'next'; label: string }) {
+function PagerLink({ project, ru, prefix, dir, label }: { project: Project; ru: boolean; prefix: string; dir: 'prev' | 'next'; label: string }) {
   const title = localized(project, ru).title
   return (
     <Link
-      to={`/p/${project.slug}`}
+      to={`${prefix}/p/${project.slug}`}
       className={`ma-card-link block min-w-0 project-pager__link--${dir}`}
       rel={dir}
       onPointerEnter={() => prefetchProject(project.slug)}

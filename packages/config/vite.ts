@@ -9,11 +9,15 @@ const notFoundPage = readFileSync(new URL('./404.html', import.meta.url), 'utf8'
 
 /** Serves 404.html for unknown paths. Known app routes still rewrite to index.html. */
 export function notFoundPlugin(spaRoutes: string[] = []): Plugin {
-  const allow = new Set(spaRoutes.map((route) => (route.startsWith('/') ? route : `/${route}`)))
+  const normalize = (route: string) => {
+    const withSlash = route.startsWith('/') ? route : `/${route}`
+    return withSlash.length > 1 ? withSlash.replace(/\/+$/, '') : withSlash
+  }
+  const allow = new Set(spaRoutes.map(normalize))
   const handler: Connect.NextHandleFunction = (req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next()
     const path = (req.url ?? '/').split('?')[0] ?? '/'
-    if (path === '/' || path === '/index.html' || allow.has(path)) return next()
+    if (path === '/' || path === '/index.html' || allow.has(normalize(path))) return next()
     if (path.includes('.') || path.startsWith('/@') || path.startsWith('/src') || path.startsWith('/node_modules')) return next()
     const response = res as ServerResponse
     response.statusCode = 404
@@ -155,16 +159,25 @@ export function appViteDefaults(port: number): UserConfig {
  * Build-time SEO for the client-rendered apps. Crawlers and link-preview bots (Slack, Telegram,
  * X, Facebook) read the HTML the server sends and usually never run our JS, so every indexable
  * route gets its own static copy of the built index.html with the right <title>, description,
- * canonical, Open Graph / Twitter tags and JSON-LD. The React app still boots from it unchanged.
+ * canonical, hreflang alternates, Open Graph / Twitter tags and JSON-LD. The React app still boots
+ * from it unchanged.
  *
- * Output layout: "/" rewrites dist/index.html in place; "/p/x" becomes dist/p/x.html, which
- * Cloudflare static assets (html_handling "auto-trailing-slash") serves at /p/x with a 200.
+ * Output layout: "/" rewrites dist/index.html in place; trailing-slash routes like "/ru/" become
+ * dist/ru/index.html; leaf routes like "/p/x" or "/ru/p/x" become dist/p/x.html or dist/ru/p/x.html,
+ * which Cloudflare static assets (html_handling "auto-trailing-slash") serves with a 200.
  * Those routes must therefore NOT also be rewritten to /index.html in public/_redirects.
  */
 
+export interface SeoAlternate {
+  hreflang: string
+  href: string
+}
+
 export interface SeoPage {
-  /** Absolute path on the site, e.g. "/" or "/p/pocketcam". */
+  /** Absolute path on the site, e.g. "/", "/ru/", or "/p/pocketcam". */
   path: string
+  /** Document language for <html lang> and og:locale (default: 'en'). */
+  lang?: 'en' | 'ru'
   title: string
   description: string
   /** Shorter social title/description; default to title/description. */
@@ -173,6 +186,8 @@ export interface SeoPage {
   image?: string
   imageAlt?: string
   type?: 'website' | 'profile' | 'article'
+  /** Bidirectional hreflang alternates (en, ru, x-default). */
+  alternates?: SeoAlternate[]
   /** JSON-LD objects; each becomes one <script type="application/ld+json"> (not executed, so no CSP hash). */
   jsonLd?: Record<string, unknown>[]
   /** YYYY-MM-DD for the sitemap. */
@@ -183,6 +198,15 @@ export interface SeoPage {
   noscript?: string
   /** Kept out of the sitemap and marked noindex. */
   noindex?: boolean
+}
+
+export function hreflangAlternates(origin: string, enPath: string, ruPath: string): SeoAlternate[] {
+  const host = origin.replace(/\/$/, '')
+  return [
+    { hreflang: 'en', href: host + enPath },
+    { hreflang: 'ru', href: host + ruPath },
+    { hreflang: 'x-default', href: host + enPath },
+  ]
 }
 
 export const ogImage = (site: 'home' | 'projects' | 'resume' | 'chat', title?: string, subtitle?: string) => {
@@ -266,7 +290,14 @@ function setMeta(html: string, attr: 'name' | 'property', key: string, value: st
 export function renderHead(template: string, origin: string, page: SeoPage): string {
   const host = origin.replace(/\/$/, '')
   const url = host + page.path
-  let html = template.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeText(page.title)}</title>`)
+  const lang = page.lang ?? 'en'
+  let html = template
+  if (/<html\b[^>]*\blang="[^"]*"/.test(html)) {
+    html = html.replace(/(<html\b[^>]*\blang=")[^"]*"/, (_m, prefix: string) => `${prefix}${lang}"`)
+  } else if (/<html\b/.test(html)) {
+    html = html.replace(/<html\b/, () => `<html lang="${lang}"`)
+  }
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeText(page.title)}</title>`)
   html = setMeta(html, 'name', 'description', page.description)
   html = setMeta(html, 'name', 'author', 'Timofey Anashin (Mapagmataas)')
   html = setMeta(html, 'name', 'keywords', page.keywords)
@@ -277,6 +308,8 @@ export function renderHead(template: string, origin: string, page: SeoPage): str
   html = setMeta(html, 'property', 'og:url', url)
   html = setMeta(html, 'property', 'og:title', page.ogTitle ?? page.title)
   html = setMeta(html, 'property', 'og:description', page.ogDescription ?? page.description)
+  html = setMeta(html, 'property', 'og:locale', lang === 'ru' ? 'ru_RU' : 'en_US')
+  html = setMeta(html, 'property', 'og:locale:alternate', lang === 'ru' ? 'en_US' : 'ru_RU')
   html = setMeta(html, 'property', 'og:image', page.image)
   html = setMeta(html, 'property', 'og:image:alt', page.imageAlt)
   html = setMeta(html, 'name', 'twitter:title', page.ogTitle ?? page.title)
@@ -285,8 +318,16 @@ export function renderHead(template: string, origin: string, page: SeoPage): str
   html = setMeta(html, 'name', 'twitter:image:alt', page.imageAlt)
   const canonical = `<link rel="canonical" href="${escapeAttr(url)}" />`
   html = /<link\s+rel="canonical"[^>]*>/.test(html) ? html.replace(/<link\s+rel="canonical"[^>]*>/, () => canonical) : html.replace('</head>', () => `  ${canonical}\n  </head>`)
-  for (const data of page.jsonLd ?? []) {
-    html = html.replace('</head>', () => `  <script type="application/ld+json">${safeJson(data)}</script>\n  </head>`)
+  if (page.alternates?.length) {
+    html = html.replace(/\s*<link\s+rel="alternate"\s+hreflang="[^"]*"[^>]*>/g, '')
+    const altTags = page.alternates.map((alt) => `  <link rel="alternate" hreflang="${escapeAttr(alt.hreflang)}" href="${escapeAttr(alt.href)}" />`).join('\n')
+    html = html.replace('</head>', () => `${altTags}\n  </head>`)
+  }
+  if (page.jsonLd?.length) {
+    html = html.replace(/\s*<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+    for (const data of page.jsonLd) {
+      html = html.replace('</head>', () => `  <script type="application/ld+json">${safeJson(data)}</script>\n  </head>`)
+    }
   }
   if (page.noscript) {
     const block = `<noscript>${page.noscript}</noscript>`
@@ -299,11 +340,21 @@ export function renderHead(template: string, origin: string, page: SeoPage): str
 
 export function sitemapXml(origin: string, pages: SeoPage[]): string {
   const host = origin.replace(/\/$/, '')
-  const body = pages
-    .filter((page) => !page.noindex)
-    .map((page) => `  <url><loc>${escapeText(host + page.path)}</loc>${page.lastmod ? `<lastmod>${page.lastmod}</lastmod>` : ''}</url>`)
+  const indexable = pages.filter((page) => !page.noindex)
+  const hasAlternates = indexable.some((page) => (page.alternates?.length ?? 0) > 0)
+  const ns = hasAlternates
+    ? 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"'
+    : 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+  const body = indexable
+    .map((page) => {
+      const lastmod = page.lastmod ? `<lastmod>${page.lastmod}</lastmod>` : ''
+      const alts = (page.alternates ?? [])
+        .map((alt) => `<xhtml:link rel="alternate" hreflang="${escapeAttr(alt.hreflang)}" href="${escapeAttr(alt.href)}"/>`)
+        .join('')
+      return `  <url><loc>${escapeText(host + page.path)}</loc>${lastmod}${alts}</url>`
+    })
     .join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset ${ns}>\n${body}\n</urlset>\n`
 }
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
@@ -334,7 +385,12 @@ export function seoPagesPlugin(origin: string, pages: SeoPage[] | (() => SeoPage
       const template = readFileSync(index, 'utf8')
       for (const page of list) {
         if (!page.path.startsWith('/')) throw new Error(`seo page path must start with /: ${page.path}`)
-        const file = page.path === '/' ? index : join(outDir, `${page.path.slice(1).replace(/\/$/, '')}.html`)
+        const file =
+          page.path === '/'
+            ? index
+            : page.path.endsWith('/')
+              ? join(outDir, page.path.slice(1), 'index.html')
+              : join(outDir, `${page.path.slice(1)}.html`)
         mkdirSync(dirname(file), { recursive: true })
         writeFileSync(file, renderHead(template, origin, page))
       }

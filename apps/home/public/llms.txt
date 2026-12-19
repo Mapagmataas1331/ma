@@ -1,16 +1,17 @@
 # ma.cyou
 
-> Personal sites of Timofey (Mapagmataas), a developer in Novosibirsk who builds web systems for working with data: APIs, PostgreSQL and Redis, interfaces, and the Linux servers they run on.
+> Personal sites of Timofey Anashin (Mapagmataas), a developer in Novosibirsk who builds web systems for working with data, systems software in Rust/Vulkan, and Linux infrastructure.
 
-The sites are available in English and Russian (add `?lang=ru` for Russian).
+The sites are available in English (`/`) and Russian (`/ru/`).
 
 ## Sites
 
-- [Résumé](https://me.ma.cyou/): experience, skills, education and contacts
-- [Projects](https://projects.ma.cyou/): things that are actually online, each with its own page under /p/
-- [PocketCam](https://pocketcam.ma.cyou/): phone browser as a Windows 11 webcam
-- [Mapulse](https://pulse.ma.cyou/): tiny hardware monitor for Windows and Linux
-- [Chat](https://chat.ma.cyou/): invite-only, end-to-end encrypted messenger for direct and small group chats (sign-in page; conversations need an invite)
+- [Résumé](https://me.ma.cyou/): experience, skills, education and contacts ([RU](https://me.ma.cyou/ru/))
+- [Projects](https://projects.ma.cyou/): project write-ups under /p/ ([RU](https://projects.ma.cyou/ru/))
+- [Mavox](https://projects.ma.cyou/p/mavox): voxel sandbox engine in Rust with a wgpu/Vulkan renderer, QUIC server, spherical worlds, and WASM packages
+- [PocketCam](https://pocketcam.ma.cyou/): phone browser as a Windows 11 webcam ([RU](https://pocketcam.ma.cyou/ru/))
+- [Mapulse](https://pulse.ma.cyou/): tiny hardware monitor for Windows and Linux ([RU](https://pulse.ma.cyou/ru/))
+- [Chat](https://chat.ma.cyou/): invite-only, end-to-end encrypted messenger for direct and small group chats ([RU](https://chat.ma.cyou/ru/))
 
 ## Contact
 

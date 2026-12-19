@@ -6,7 +6,10 @@ import { useEffect } from 'react'
 export const ORIGIN = 'https://projects.ma.cyou'
 export const LIST_TITLE = 'Projects by Timofey · projects.ma.cyou'
 export const LIST_DESCRIPTION =
-  'Projects by Timofey that are actually online: PocketCam, Mapulse, an encrypted chat, a materials tracker, PostgreSQL and Redis tools, and a Go reverse proxy.'
+  'Projects by Timofey: Mavox (Vulkan voxel engine), Mapulse, PocketCam, an encrypted chat, a materials tracker, PostgreSQL and Redis tools, and a Go reverse proxy.'
+export const LIST_TITLE_RU = 'Проекты Тимофея · projects.ma.cyou'
+export const LIST_DESCRIPTION_RU =
+  'Проекты Тимофея Анашина (Mapagmataas): воксельный движок Mavox на Rust и Vulkan, Mapulse, PocketCam, зашифрованный чат, инструменты для PostgreSQL и Redis, обратный прокси на Go.'
 
 export const projectTitle = (title: string) => `${title} · projects.ma.cyou`
 

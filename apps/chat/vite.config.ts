@@ -1,8 +1,61 @@
-import { appViteDefaults, cspApiOriginPlugin, i18nPreloadPlugin, notFoundPlugin } from '@ma/config/vite'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { appViteDefaults, cspApiOriginPlugin, hreflangAlternates, i18nPreloadPlugin, notFoundPlugin, ogImage, renderHead } from '@ma/config/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+/** Emits dist/ru/index.html after VitePWA finishes so the PWA precache keeps the untouched root index.html. */
+function chatRuPagePlugin(): Plugin {
+  let outDir = ''
+  const origin = 'https://chat.ma.cyou'
+  const alternates = hreflangAlternates(origin, '/', '/ru/')
+  return {
+    name: 'ma-chat-ru-page',
+    apply: 'build',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      const index = join(outDir, 'index.html')
+      if (!existsSync(index)) return
+      const template = readFileSync(index, 'utf8')
+      const ruHtml = renderHead(template, origin, {
+        path: '/ru/',
+        lang: 'ru',
+        title: 'Чат — приватный мессенджер со сквозным шифрованием · chat.ma.cyou',
+        description: 'Приватный мессенджер по приглашениям от Тимофея Анашина (Mapagmataas) для личных и небольших групповых чатов. Сообщения и файлы шифруются в браузере.',
+        ogTitle: 'chat.ma.cyou — приватный зашифрованный чат',
+        ogDescription: 'Мессенджер по приглашениям для личных и небольших групповых чатов. Сообщения и файлы шифруются в браузере перед отправкой.',
+        keywords: 'chat.ma.cyou, сквозное шифрование, приватный мессенджер, E2EE, libsodium, Тимофей Анашин, Mapagmataas, ma.cyou',
+        image: ogImage('chat'),
+        imageAlt: 'chat.ma.cyou: приватный мессенджер со сквозным шифрованием для личных и небольших групповых чатов.',
+        alternates,
+        noscript:
+          '<main><h1>chat.ma.cyou — приватный мессенджер со сквозным шифрованием</h1><p>Приватный веб-мессенджер Тимофея Анашина (Mapagmataas) для личных и небольших групповых чатов. Сообщения и файлы шифруются в браузере с помощью libsodium перед отправкой. Для клиентского шифрования требуется JavaScript.</p><nav aria-label="Сайты ma.cyou"><ul><li><a href="https://ma.cyou/ru/">Главная (ma.cyou/ru/)</a></li><li><a href="https://me.ma.cyou/ru/">Резюме (me.ma.cyou/ru/)</a></li><li><a href="https://projects.ma.cyou/ru/p/chat">О проекте Чат</a></li><li><a href="https://projects.ma.cyou/ru/">Проекты (projects.ma.cyou/ru/)</a></li><li><a href="https://chat.ma.cyou/">English version</a></li></ul></nav></main>',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebApplication',
+            name: 'chat.ma.cyou',
+            url: 'https://chat.ma.cyou/ru/',
+            description: 'Приватный мессенджер по приглашениям для личных и небольших групповых чатов. Сообщения и файлы шифруются в браузере перед отправкой.',
+            applicationCategory: 'CommunicationApplication',
+            operatingSystem: 'Any',
+            browserRequirements: 'Требуется JavaScript и современный браузер.',
+            inLanguage: 'ru',
+            image: ogImage('chat'),
+            sameAs: 'https://projects.ma.cyou/ru/p/chat',
+            author: { '@type': 'Person', '@id': 'https://ma.cyou/#person', name: 'Timofey', alternateName: 'Mapagmataas', url: 'https://ma.cyou/' },
+          },
+        ],
+      })
+      mkdirSync(join(outDir, 'ru'), { recursive: true })
+      writeFileSync(join(outDir, 'ru', 'index.html'), ruHtml)
+    },
+  }
+}
 
 export default defineConfig({
   ...appViteDefaults(5176),
@@ -34,11 +87,11 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    notFoundPlugin(),
+    notFoundPlugin(['/ru', '/ru/']),
     i18nPreloadPlugin(),
     cspApiOriginPlugin(),
-    // sitemap.xml is a static file in public/: the only indexable URL is the sign-in page at /. Head tags live in
-    // index.html rather than seoPagesPlugin so the PWA precache sees the final index.html.
+    // sitemap.xml is a static file in public/. Head tags live in index.html so the PWA precache sees the final index.html;
+    // chatRuPagePlugin emits dist/ru/index.html after VitePWA finishes.
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script',
@@ -78,5 +131,6 @@ export default defineConfig({
         importScripts: ['sw-push.js'],
       },
     }),
+    chatRuPagePlugin(),
   ],
 })

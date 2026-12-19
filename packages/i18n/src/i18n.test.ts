@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { createI18n } from './index'
+import { createI18n, detectLanguage, isRuPath } from './index'
+
+describe('detectLanguage', () => {
+  it('prefers /ru/ path over stored English preference', () => {
+    window.localStorage.setItem('ma.lang', 'en')
+    window.history.replaceState(null, '', '/ru/p/mavox')
+    expect(isRuPath(window.location.pathname)).toBe(true)
+    expect(detectLanguage()).toBe('ru')
+    window.history.replaceState(null, '', '/')
+  })
+})
 
 describe('createI18n', () => {
   it('loads only the active language and fills single-brace placeholders', async () => {
+    window.history.replaceState(null, '', '/')
     window.localStorage.setItem('ma.lang', 'en')
     const i18n = await createI18n({ demo: { en: { hi: 'Hi {name}' }, ru: { hi: 'Привет, {name}' } } })
     expect(i18n.t('typing', { name: 'Ann' })).toBe('Ann is typing…')

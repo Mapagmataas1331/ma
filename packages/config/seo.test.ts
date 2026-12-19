@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { clip, ogImage, renderHead, sitemapXml } from './vite'
+import { clip, hreflangAlternates, ogImage, renderHead, sitemapXml } from './vite'
 
-const template = `<html><head>
+const template = `<html lang="en"><head>
     <title>old</title>
     <meta name="description" content="old" />
     <meta property="og:url" content="https://x.test/" />
@@ -59,6 +59,31 @@ describe('renderHead', () => {
     expect(withMeta).toContain('<meta name="color-scheme" content="dark light" />')
     expect(withMeta).toContain('<meta property="og:site_name" content="ma.cyou" />')
     expect(withMeta).toContain('<noscript><main><h1>X</h1></main></noscript>')
+  })
+
+  it('renders Russian lang, og:locale, hreflang alternates, and xhtml:link sitemap entries', () => {
+    const alternates = hreflangAlternates('https://x.test', '/', '/ru/')
+    const ruHtml = renderHead(template, 'https://x.test', {
+      path: '/ru/',
+      lang: 'ru',
+      title: 'Тест',
+      description: 'Описание',
+      alternates,
+    })
+    expect(ruHtml).toContain('<html lang="ru">')
+    expect(ruHtml).toContain('<meta property="og:locale" content="ru_RU" />')
+    expect(ruHtml).toContain('<meta property="og:locale:alternate" content="en_US" />')
+    expect(ruHtml).toContain('<link rel="canonical" href="https://x.test/ru/" />')
+    expect(ruHtml).toContain('<link rel="alternate" hreflang="en" href="https://x.test/" />')
+    expect(ruHtml).toContain('<link rel="alternate" hreflang="ru" href="https://x.test/ru/" />')
+    expect(ruHtml).toContain('<link rel="alternate" hreflang="x-default" href="https://x.test/" />')
+
+    const xml = sitemapXml('https://x.test', [
+      { path: '/', title: '', description: '', lastmod: '2026-12-19', alternates },
+      { path: '/ru/', lang: 'ru', title: '', description: '', lastmod: '2026-12-19', alternates },
+    ])
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"')
+    expect(xml).toContain('<xhtml:link rel="alternate" hreflang="ru" href="https://x.test/ru/"/>')
   })
 })
 

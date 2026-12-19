@@ -1,9 +1,10 @@
 import { loadProjects, type Project } from '@ma/content'
+import { isRuPath } from '@ma/i18n'
 import { Badge, Card, EmptyState, PageHeader } from '@ma/ui/layout'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { LIST_DESCRIPTION, LIST_TITLE, usePageHead } from '../head'
+import { Link, useLocation } from 'react-router'
+import { LIST_DESCRIPTION, LIST_DESCRIPTION_RU, LIST_TITLE, LIST_TITLE_RU, usePageHead } from '../head'
 import { smallSrc } from './media'
 import { prefetchProject } from './prefetch'
 
@@ -16,12 +17,15 @@ function localized(project: Project, ru: boolean) {
 
 export function ListPage() {
   const { t, i18n } = useTranslation('common')
+  const { pathname } = useLocation()
+  const ruRoute = isRuPath(pathname)
+  const prefix = ruRoute ? '/ru' : ''
   const ru = i18n.language.startsWith('ru')
   const projects = useMemo(() => loadProjects(), [])
   const tags = [...new Set(projects.flatMap((p) => p.tags))].sort()
   const [tag, setTag] = useState<string | null>(null)
   const shown = tag ? projects.filter((p) => p.tags.includes(tag)) : projects
-  usePageHead(LIST_TITLE, LIST_DESCRIPTION, '/')
+  usePageHead(ru ? LIST_TITLE_RU : LIST_TITLE, ru ? LIST_DESCRIPTION_RU : LIST_DESCRIPTION, ruRoute ? '/ru/' : '/')
   return (
     <div>
       <PageHeader eyebrow="projects.ma.cyou" title={t('projects')} lead={t('projectsLead')} />
@@ -52,7 +56,7 @@ export function ListPage() {
             return (
               <Link
                 key={project.slug}
-                to={`/p/${project.slug}`}
+                to={`${prefix}/p/${project.slug}`}
                 className="ma-card-link group block"
                 onPointerEnter={() => prefetchProject(project.slug)}
                 onFocus={() => prefetchProject(project.slug)}
