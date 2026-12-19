@@ -4,7 +4,8 @@ import { appViteDefaults, gitLastModified, i18nPreloadPlugin, notFoundPlugin, og
 import { defineConfig } from 'vite'
 
 const defaults = appViteDefaults(5173)
-const description = 'Timofey (Mapagmataas): personal site with a résumé, projects, PocketCam, Mapulse and an invite-only end-to-end encrypted chat.'
+const description =
+  'Timofey Anashin (Mapagmataas) — software & systems developer. Résumé, projects including Mapulse, PocketCam, and Mavox (Vulkan voxel engine), plus an invite-only end-to-end encrypted chat.'
 
 export default defineConfig({
   ...defaults,
@@ -26,11 +27,12 @@ export default defineConfig({
     seoPagesPlugin('https://ma.cyou', [
       {
         path: '/',
-        title: 'Timofey - Mapagmataas · ma.cyou',
+        title: 'Timofey Anashin (Mapagmataas) · ma.cyou',
         description,
-        ogTitle: 'ma.cyou',
-        ogDescription: 'Resume, projects, and a quiet messenger.',
+        ogTitle: 'Timofey Anashin (Mapagmataas) · ma.cyou',
+        ogDescription: 'Software & systems developer. Résumé (me.ma.cyou), projects — Mapulse, PocketCam, Mavox — and an invite-only E2E encrypted chat.',
         image: ogImage('home'),
+        imageAlt: 'ma.cyou: Timofey Anashin (Mapagmataas) — résumé, projects (Mapulse, PocketCam, Mavox), and an invite-only encrypted chat.',
         lastmod: gitLastModified(['apps/home/src', 'apps/home/index.html']),
         jsonLd: [
           {

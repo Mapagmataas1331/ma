@@ -184,13 +184,39 @@ const socials = JSON.parse(readFileSync(new URL('../content/src/socials.json', i
 export const person = {
   '@type': 'Person',
   '@id': 'https://ma.cyou/#person',
-  name: 'Timofey',
-  alternateName: 'Mapagmataas',
+  name: 'Timofey Anashin',
+  givenName: 'Timofey',
+  familyName: 'Anashin',
+  alternateName: ['Mapagmataas', 'Timofey'],
+  jobTitle: 'Software & Systems Developer',
+  description:
+    'Software and systems developer working on BINP particle-accelerator data systems, the Mavox Vulkan voxel engine in Rust, Mapulse, PocketCam, and ESP32 embedded hardware.',
   url: 'https://ma.cyou/',
   image: 'https://me.ma.cyou/Photo.jpg',
   email: 'mailto:me@ma.cyou',
   address: { '@type': 'PostalAddress', addressLocality: 'Novosibirsk', addressCountry: 'RU' },
-  sameAs: ['https://me.ma.cyou/', ...socials.map((s) => s.href).filter((href) => href.startsWith('https://'))],
+  knowsAbout: [
+    'Software Development',
+    'Systems Programming',
+    'Rust',
+    'Vulkan',
+    'Mavox Voxel Engine',
+    'Mapulse',
+    'PocketCam',
+    'BINP Particle-Accelerator Data Systems',
+    'ESP32 Embedded Hardware',
+    'Linux',
+    'PostgreSQL',
+    'Redis',
+    'Grafana',
+  ],
+  sameAs: [
+    'https://me.ma.cyou/',
+    'https://projects.ma.cyou/',
+    'https://pulse.ma.cyou/',
+    'https://pocketcam.ma.cyou/',
+    ...socials.map((s) => s.href).filter((href) => href.startsWith('https://')),
+  ],
 } as const
 
 export const breadcrumbs = (items: { name: string; url: string }[]) => ({

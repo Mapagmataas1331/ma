@@ -10,26 +10,31 @@
          Kept on one line so its CSP hash does not depend on line endings; public/_headers pins that sha256 and
          packages/config/inline-script-csp.test.ts fails if they drift. Every app ships the same script. -->
     <script>(function(){try{var d=document.documentElement,g=function(k){var c=('; '+document.cookie).split('; '+k+'=');if(c.length>1)try{return decodeURIComponent(c[1].split(';')[0])}catch(e){}return localStorage.getItem(k)},s=JSON.parse(g('ma.theme')||'null')||{},m=s.mode;d.classList.toggle('dark',m==='dark'||(m!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches));if(typeof s.accentH==='number')d.style.setProperty('--accent-h',String(s.accentH));var q=new URLSearchParams(location.search).get('lang'),l=g('ma.lang');d.lang=q==='en'||q==='ru'?q:l==='en'||l==='ru'?l:/^ru/i.test(navigator.language||'')?'ru':'en';var c=document.querySelector('meta[name=ma-i18n]'),u=new URLSearchParams(c?c.content:''),p=function(h,f){if(!h)return;var k=document.createElement('link');k.href=h;if(f){k.rel='preload';k.as='font';k.type='font/woff2';k.crossOrigin=''}else k.rel='modulepreload';document.head.appendChild(k)};p(u.get(d.lang));if(d.lang==='ru')p(u.get('font-ru'),1)}catch(e){}})()</script>
-    <title>Timofey - Mapagmataas · ma.cyou</title>
-    <meta name="description" content="Timofey (Mapagmataas): personal site with a résumé, projects, PocketCam, Mapulse and an invite-only end-to-end encrypted chat." />
+    <title>Timofey Anashin (Mapagmataas) · ma.cyou</title>
+    <meta name="description" content="Timofey Anashin (Mapagmataas) — software &amp; systems developer. Résumé, projects including Mapulse, PocketCam, and Mavox (Vulkan voxel engine), plus an invite-only end-to-end encrypted chat." />
+    <meta name="author" content="Timofey Anashin (Mapagmataas)" />
+    <meta name="keywords" content="Timofey Anashin, Mapagmataas, ma.cyou, Mapulse, PocketCam, Mavox, Vulkan voxel engine, Rust, BINP, ESP32, Linux, PostgreSQL, Redis, Grafana, software developer, systems programming" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="theme-color" content="#12141c" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f7f6fb" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ma.cyou" />
     <meta property="og:url" content="https://ma.cyou/" />
-    <meta property="og:title" content="ma.cyou" />
-    <meta property="og:description" content="Resume, projects, and a quiet messenger." />
+    <meta property="og:title" content="Timofey Anashin (Mapagmataas) · ma.cyou" />
+    <meta property="og:description" content="Software &amp; systems developer. Résumé (me.ma.cyou), projects — Mapulse, PocketCam, Mavox — and an invite-only E2E encrypted chat." />
     <meta property="og:image" content="https://api.ma.cyou/v1/og?site=home" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="ma.cyou: Timofey - Mapagmataas. Resume, projects, and a quiet messenger." />
+    <meta property="og:image:alt" content="ma.cyou: Timofey Anashin (Mapagmataas) — résumé, projects (Mapulse, PocketCam, Mavox), and an invite-only encrypted chat." />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ru_RU" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="ma.cyou" />
-    <meta name="twitter:description" content="Resume, projects, and a quiet messenger." />
+    <meta name="twitter:title" content="Timofey Anashin (Mapagmataas) · ma.cyou" />
+    <meta name="twitter:description" content="Software &amp; systems developer. Résumé (me.ma.cyou), projects — Mapulse, PocketCam, Mavox — and an invite-only E2E encrypted chat." />
     <meta name="twitter:image" content="https://api.ma.cyou/v1/og?site=home" />
-    <meta name="twitter:image:alt" content="ma.cyou: Timofey - Mapagmataas. Resume, projects, and a quiet messenger." />
+    <meta name="twitter:image:alt" content="ma.cyou: Timofey Anashin (Mapagmataas) — résumé, projects (Mapulse, PocketCam, Mavox), and an invite-only encrypted chat." />
     <link rel="canonical" href="https://ma.cyou/" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -38,6 +43,22 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>Timofey Anashin (Mapagmataas) · ma.cyou</h1>
+        <p>Software &amp; systems developer — BINP particle-accelerator data systems, Mavox Vulkan voxel engine in Rust, Mapulse, PocketCam, and ESP32 embedded hardware.</p>
+        <nav aria-label="ma.cyou sites">
+          <ul>
+            <li><a href="https://me.ma.cyou/">Résumé (me.ma.cyou)</a></li>
+            <li><a href="https://projects.ma.cyou/">Projects (projects.ma.cyou)</a></li>
+            <li><a href="https://pulse.ma.cyou/">Mapulse — hardware monitor for Windows &amp; Linux (pulse.ma.cyou)</a></li>
+            <li><a href="https://pocketcam.ma.cyou/">PocketCam — phone as a Windows webcam (pocketcam.ma.cyou)</a></li>
+            <li><a href="https://chat.ma.cyou/">Chat (chat.ma.cyou)</a></li>
+            <li><a href="https://github.com/Mapagmataas1331">GitHub (@Mapagmataas1331)</a></li>
+          </ul>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
