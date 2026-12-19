@@ -38,9 +38,9 @@ Four internal BINP tools for accelerator configuration, archive plotting, and li
 
 All four web apps now live in one workspace with a shared UI library (`@binp/ui`), shared Keycloak SSO and JWT role checks (`@binp/auth` on the frontend, `shared-auth` in Python), and consistent RU/EN localization and light/dark themes synced across subdomains:
 
-- **BINP Portal** — unified launcher and status overview for every service.
+- **BINP Portal** — unified launcher with live infrastructure status for all 7 services: green/amber/red pills with 30-second auto-refresh, the Rust resender's live channel count and batch latency, and clear Read-only mode / No login required access badges.
 - **[db-plots](/p/db-plots)** — ECharts time-series archive plotter with tablet-tuned rendering and six analysis modes including FFT spectrum.
-- **[db-configs](/p/db-configs)** — PostgreSQL configuration browser and editor backed by FastAPI, open read-only on LAN with Keycloak RBAC for edits.
+- **[db-configs](/p/db-configs)** — PostgreSQL configuration browser and editor backed by FastAPI, readable without login, with Keycloak RBAC for edits.
 - **[redis-grafana](/p/redis-grafana)** — Rust telemetry resender, FastAPI channel controller, Redis Stack TimeSeries, and Grafana 11.4 dashboards.
 
 For offline work without touching live accelerator hardware, a local Docker Compose stack ships with deterministic VEPP-2000 archive and TCP stream simulators. Production ships as a clean Docker Compose kit with Nginx TLS 1.2/1.3 termination, internal CA scripts, and CI covering frontend, Python, and Rust targets.
@@ -65,9 +65,9 @@ Internal work platform at BINP. The repository is private, so there are no publi
 
 Все четыре веб-приложения объединены в одном монорепозитории с общей библиотекой интерфейса (`@binp/ui`), единым входом Keycloak SSO и проверкой ролей JWT (`@binp/auth` на фронтенде и `shared-auth` в Python), а также синхронизацией языка RU/EN и темы между поддоменами:
 
-- **Портал ИЯФ** — единый лаунчер и обзор состояния сервисов.
+- **Портал ИЯФ** — единый лаунчер с живым статусом инфраструктуры всех 7 сервисов: зелёные/жёлтые/красные индикаторы с автообновлением каждые 30 секунд, число каналов и задержка батча Rust-ресендера в реальном времени и понятные бейджи «Режим просмотра» и «Без входа».
 - **[db-plots](/ru/p/db-plots)** — просмотр архивных временных рядов на ECharts с оптимизацией под планшеты и шестью режимами анализа, включая спектр FFT.
-- **[db-configs](/ru/p/db-configs)** — браузер и редактор конфигураций PostgreSQL на FastAPI: свободное чтение в локальной сети и редактирование по ролям Keycloak.
+- **[db-configs](/ru/p/db-configs)** — браузер и редактор конфигураций PostgreSQL на FastAPI: просмотр без входа и редактирование по ролям Keycloak.
 - **[redis-grafana](/ru/p/redis-grafana)** — ресендер телеметрии на Rust, контроллер каналов на FastAPI, Redis Stack TimeSeries и дашборды Grafana 11.4.
 
 Для автономной разработки без подключения к живому ускорителю собран локальный Docker-стек с детерминированными симуляторами архива ВЭПП-2000 и TCP-потока. Продовая поставка оформлена как самодостаточный комплект Docker Compose с Nginx TLS 1.2/1.3, скриптами внутреннего CA и CI для фронтенда, Python и Rust.

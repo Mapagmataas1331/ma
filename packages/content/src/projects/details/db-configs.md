@@ -9,7 +9,7 @@ features:
 featuresRu:
   - Единый веб-интерфейс для конфигурационных баз PostgreSQL ИЯФ (vepp2k_corrections, vepp2k_pulse, vacuum_conf)
   - Бэкенд переведён на FastAPI (services/configs-api) с типизированной валидацией без прямого доступа к БД
-  - Открытый режим чтения в локальной сети; редактирование защищено Keycloak OIDC и проверкой ролей JWT
+  - Режим просмотра без входа; редактирование защищено Keycloak OIDC и проверкой ролей JWT
   - Защищённый режим правок с серверными сессиями и откатом последних изменений в рамках сессии
   - Сортировка по нескольким столбцам, фильтр таблиц, пагинация и переходы по внешним ключам
   - Входит в BINP Control Workspace с общими темами @binp/ui и локализацией RU/EN
@@ -27,11 +27,11 @@ stack:
 
 ## The problem
 
-Accelerator configuration lives across several PostgreSQL databases (`vepp2k_corrections`, `vepp2k_pulse`, `vacuum_conf`). Engineers need fast read-only lookup on the LAN and safe, auditable edits without desktop SQL clients or the risk of an unguarded `UPDATE`.
+Accelerator configuration lives across several PostgreSQL databases (`vepp2k_corrections`, `vepp2k_pulse`, `vacuum_conf`). Engineers need fast read-only lookup without signing in and safe, auditable edits without desktop SQL clients or the risk of an unguarded `UPDATE`.
 
 ## How it works
 
-Now part of the unified [BINP Control Workspace](/p/binp-platform), db-configs pairs a React + TypeScript frontend (`@binp/ui`) with a FastAPI service (`services/configs-api`). Anyone on the LAN can inspect databases, filter tables, sort columns, and follow foreign-key links without signing in. Editing requires signing in through Keycloak OIDC with the appropriate JWT role and runs inside a guarded server-side session so recent changes can be rolled back cleanly.
+Now part of the unified [BINP Control Workspace](/p/binp-platform), db-configs pairs a React + TypeScript frontend (`@binp/ui`) with a FastAPI service (`services/configs-api`). Without signing in, anyone can inspect databases, filter tables, sort columns, and follow foreign-key links in read-only mode. Editing requires signing in through Keycloak OIDC with the appropriate JWT role and runs inside a guarded server-side session so recent changes can be rolled back cleanly.
 
 ## Stack and why
 
@@ -47,11 +47,11 @@ Internal work tool at BINP. The source is private, so there are no public links.
 
 ## Задача
 
-Конфигурация ускорительного комплекса хранится в нескольких базах PostgreSQL (`vepp2k_corrections`, `vepp2k_pulse`, `vacuum_conf`). Инженерам нужен быстрый просмотр в локальной сети и безопасные правки без десктопных SQL-клиентов и риска случайного `UPDATE`.
+Конфигурация ускорительного комплекса хранится в нескольких базах PostgreSQL (`vepp2k_corrections`, `vepp2k_pulse`, `vacuum_conf`). Инженерам нужен быстрый просмотр без входа и безопасные правки без десктопных SQL-клиентов и риска случайного `UPDATE`.
 
 ## Как это работает
 
-В составе единой платформы [BINP Control Workspace](/ru/p/binp-platform) приложение db-configs объединяет фронтенд на React + TypeScript (`@binp/ui`) и сервис на FastAPI (`services/configs-api`). Просмотр таблиц, сортировка, поиск и переходы по внешним ключам открыты в локальной сети без входа. Для правок требуется вход через Keycloak OIDC с нужной ролью в JWT; изменения идут внутри серверной сессии с возможностью отката.
+В составе единой платформы [BINP Control Workspace](/ru/p/binp-platform) приложение db-configs объединяет фронтенд на React + TypeScript (`@binp/ui`) и сервис на FastAPI (`services/configs-api`). Просмотр таблиц, сортировка, поиск и переходы по внешним ключам доступны в режиме просмотра без входа. Для правок требуется вход через Keycloak OIDC с нужной ролью в JWT; изменения идут внутри серверной сессии с возможностью отката.
 
 ## Стек и почему
 

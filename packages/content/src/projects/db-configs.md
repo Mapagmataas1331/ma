@@ -12,8 +12,8 @@ status: active
 category: work
 context: work
 featured: true
-summary: Web browser and guarded editor for BINP PostgreSQL configuration tables, migrated to FastAPI with open LAN read-only access and Keycloak JWT RBAC.
-summaryRu: Веб-браузер и защищённый редактор конфигурационных таблиц PostgreSQL в ИЯФ: FastAPI, свободное чтение в LAN и редактирование по ролям Keycloak JWT.
+summary: Web browser and guarded editor for BINP PostgreSQL configuration tables, migrated to FastAPI with read-only access without login and Keycloak JWT RBAC.
+summaryRu: Веб-браузер и защищённый редактор конфигурационных таблиц PostgreSQL в ИЯФ: FastAPI, просмотр без входа и редактирование по ролям Keycloak JWT.
 links: []
 images:
   - src: /shots/db-configs/table.webp

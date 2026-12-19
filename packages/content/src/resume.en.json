@@ -71,7 +71,7 @@
         "Consolidated four BINP accelerator web tools into one monorepo platform with a shared UI system, RU/EN localization, light/dark themes, and Keycloak SSO/RBAC.",
         "Rewrote the time-series archive plotter from Plotly to tree-shaken ECharts (-79% first-load JS+CSS transfer), tuned for tablets and extended with 6 analysis modes including FFT spectrum.",
         "Rewrote the TCP-to-RedisTimeSeries telemetry resender in Rust (tokio, multiplexed TS.MADD), cutting RAM ~9× (~4.1 MiB RSS), CPU ~20–32×, Docker image 230 MB → 20.4 MB, and 430-channel schema sync 14–24×.",
-        "Built FastAPI services for PostgreSQL configuration editing (open LAN read-only + Keycloak JWT RBAC) and Redis telemetry control paired with Grafana 11.4 dashboards.",
+        "Built FastAPI services for PostgreSQL configuration editing (read-only without login + Keycloak JWT RBAC) and Redis telemetry control paired with Grafana 11.4 dashboards.",
         "Linux and production deployment: Docker Compose, Nginx TLS 1.2/1.3, systemd, deterministic local VEPP-2000 simulators, CI, backups, and runbooks."
       ]
     },
@@ -109,7 +109,7 @@
       ],
       "summary": "Consolidated four separate BINP accelerator tools into one monorepo with a shared UI library, Keycloak SSO/RBAC, deterministic local simulators, and TLS 1.2/1.3 Docker Compose deployment.",
       "bullets": [
-        "Unified Portal launcher with live status and shared RU/EN and light/dark theme preferences across subdomains.",
+        "Unified Portal launcher with live status for all 7 infrastructure services (30s auto-refresh, Rust resender channel count and batch latency), read-only no-login access, and shared RU/EN and light/dark theme preferences across subdomains.",
         "Shared @binp/ui design system and @binp/auth + Python shared-auth Keycloak JWT RBAC.",
         "Deterministic VEPP-2000 archive and TCP telemetry simulators for offline development and CI.",
         "Self-contained production Docker Compose kit with Nginx TLS 1.2/1.3 and internal CA tooling."
@@ -117,7 +117,7 @@
       "screenshots": [
         {
           "src": "/screenshots/binp-portal.webp",
-          "alt": "BINP Control Workspace portal",
+          "alt": "BINP Control Workspace portal with live infrastructure status",
           "caption": "Unified BINP workspace launcher"
         }
       ],
@@ -158,7 +158,7 @@
       ],
       "summary": "Web browser and guarded editor for BINP PostgreSQL configuration databases (vepp2k_corrections, vepp2k_pulse, vacuum_conf) on FastAPI.",
       "bullets": [
-        "Open read-only browsing on LAN with multi-column sorting, filtering, and foreign-key navigation.",
+        "Read-only browsing without login, with multi-column sorting, filtering, and foreign-key navigation.",
         "Keycloak OIDC and JWT role checks for editing, backed by server-side sessions and rollback.",
         "Migrated backend to FastAPI (services/configs-api) under the unified BINP workspace."
       ],

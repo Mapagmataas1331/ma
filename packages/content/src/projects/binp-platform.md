@@ -20,8 +20,8 @@ images:
   - src: /shots/binp-platform/portal.webp
     width: 1600
     height: 900
-    alt: BINP Control Workspace portal launcher with application cards and status badges
-    altRu: Портал BINP Control Workspace с карточками сервисов и статусами
+    alt: BINP Control Workspace portal with application cards, read-only access badges, and live status for all 7 infrastructure services
+    altRu: Портал BINP Control Workspace с карточками приложений, бейджами доступа и живым статусом всех 7 сервисов инфраструктуры
     caption: Unified launcher for BINP accelerator tools
     captionRu: Единый портал инструментов ускорительного комплекса ИЯФ
     source: screenshot from local simulated stack
